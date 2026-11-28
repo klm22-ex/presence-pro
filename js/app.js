@@ -470,6 +470,7 @@ async function showEmployeeDetails(employeeId){
   const body=document.getElementById("employeeDetailsBody");
   if(!modal||!body)return;
   const photo=emp.photo?`<img class="employee-detail-photo" src="${escapeHTML(emp.photo)}" alt="Photo de ${escapeHTML(emp.name)}">`:`<div class="employee-detail-photo employee-detail-initials">${escapeHTML(emp.initials||"?")}</div>`;
+  const lifecycleToday=ppLocalDateISO();
   body.innerHTML=`<div class="employee-detail-heading">${photo}<div><h3>${escapeHTML(emp.name)}</h3><p>${escapeHTML(emp.code)}</p><span class="employee-active-badge ${emp.active===false?'inactive':''}">${emp.active===false?'Désactivé':'Actif'}</span></div></div>
   <form id="editEmployeeForm" class="employee-edit-form" data-employee-id="${escapeHTML(emp.id)}">
     <h3>Informations du profil</h3>
@@ -478,12 +479,10 @@ async function showEmployeeDetails(employeeId){
     <label>Matricule<input id="editEmployeeCode" readonly aria-describedby="employeeCodeHelp" value="${escapeHTML(emp.code)}"></label><small id="employeeCodeHelp">Le matricule est un identifiant permanent et ne peut pas être modifié ici.</small>
     <label>Département<select id="editEmployeeDepartment"><option ${emp.department==='Administration'?'selected':''}>Administration</option><option ${emp.department==='Finance'?'selected':''}>Finance</option><option ${emp.department==='Ressources humaines'?'selected':''}>Ressources humaines</option><option ${emp.department==='Informatique'?'selected':''}>Informatique</option><option ${emp.department==='Enseignement'?'selected':''}>Enseignement</option><option ${emp.department==='Autre'?'selected':''}>Autre</option></select></label>
     <label>Date d’entrée<input id="editEmployeeHireDate" type="date" value="${escapeHTML(emp.hireDate||'')}"></label>
-    <label>Date de sortie (facultatif)<input id="editEmployeeExitDate" type="date" value="${escapeHTML(emp.exitDate||'')}"></label>
     <label>Remplacer la photo (facultatif)<input id="editEmployeePhoto" type="file" accept="image/*"></label>
-    <label class="employee-active-toggle"><input id="editEmployeeActive" type="checkbox" ${emp.active===false?'':'checked'}> Employé actif</label>
     <div class="employee-detail-grid"><div><small>Statut du jour</small><strong>${escapeHTML(labels[emp.status]||emp.status||"Non renseigné")}</strong></div><div><small>Dernier pointage</small><strong>${escapeHTML(emp.time||"—")}</strong></div><div><small>Compte agent</small><strong>${emp.accountLinked?"Associé":"Non associé"}</strong></div></div>
     <button class="primary-btn full" type="submit">Enregistrer les modifications</button><p class="employee-edit-note">Les changements sont réservés aux administrateurs et responsables autorisés.</p>
-  </form><div id="employeeDeviceRequests" class="employee-detail-history"><h3>Appareils des agents</h3><p class="detail-loading">Chargement des demandes…</p></div><div class="employee-detail-history"><h3>Historique récent</h3><p class="detail-loading">Chargement de l’historique…</p></div>`;
+  </form><section id="employeeLifecyclePanel" class="employee-detail-history"><h3>${emp.active===false?'Réintégrer cet employé':'Enregistrer son départ'}</h3><form id="employeeLifecycleForm"><label>Date ${emp.active===false?'de réintégration':'de sortie'}<input id="employeeLifecycleDate" type="date" required max="${lifecycleToday}" value="${lifecycleToday}"></label><label>Motif<textarea id="employeeLifecycleReason" required minlength="3" maxlength="500" rows="3" placeholder="Expliquez brièvement la décision…"></textarea></label><button class="${emp.active===false?'primary-btn':'ghost-btn'} full" type="submit">${emp.active===false?'Confirmer la réintégration':'Confirmer le départ'}</button></form><div id="employeeLifecycleHistory"><p class="detail-loading">Chargement de l’historique RH…</p></div></section><div id="employeeDeviceRequests" class="employee-detail-history"><h3>Appareils des agents</h3><p class="detail-loading">Chargement des demandes…</p></div><div class="employee-detail-history"><h3>Historique récent</h3><p class="detail-loading">Chargement de l’historique…</p></div>`;
   const editForm=body.querySelector('#editEmployeeForm');
   if(!ppCanManageEmployees()){
     editForm.querySelectorAll('input,select,button').forEach(control=>control.disabled=true);
@@ -498,16 +497,13 @@ async function showEmployeeDetails(employeeId){
     const email=document.getElementById('editEmployeeEmail').value.trim().toLowerCase();
     const code=document.getElementById('editEmployeeCode').value.trim().toUpperCase();
     const department=document.getElementById('editEmployeeDepartment').value;
-    const active=document.getElementById('editEmployeeActive').checked;
     const hireDate=document.getElementById('editEmployeeHireDate').value||null;
-    const exitDate=document.getElementById('editEmployeeExitDate').value||null;
-    if(hireDate&&exitDate&&exitDate<hireDate){showToast('La date de sortie doit être égale ou postérieure à la date d’entrée.');saveButton.disabled=false;saveButton.textContent='Enregistrer les modifications';return;}
     const photoFile=document.getElementById('editEmployeePhoto').files[0];
     if(employees.some(other=>other!==emp&&other.code.toUpperCase()===code)){showToast('Ce matricule est déjà utilisé.');saveButton.disabled=false;saveButton.textContent='Enregistrer les modifications';return;}
     try{
       const realId=emp.supabaseId||((typeof emp.id==='string'&&emp.id.includes('-'))?emp.id:null);
       if(ppSupabase&&ppSession&&ppOrganizationId&&realId){
-        const patch={full_name:name,email,department,active,hire_date:hireDate,exit_date:exitDate};
+        const patch={full_name:name,email,department,hire_date:hireDate};
         if(photoFile){
           const optimizedPhoto=await ppCompressEmployeePhoto(photoFile);
           const photoPath=`${ppOrganizationId}/${realId}.jpg`;
@@ -521,7 +517,7 @@ async function showEmployeeDetails(employeeId){
         const refreshed=employees.find(x=>String(x.id)===String(realId));
         if(refreshed)showEmployeeDetails(refreshed.id);
       }else{
-        emp.name=name;emp.email=email;emp.code=code;emp.department=department;emp.active=active;emp.hireDate=hireDate;emp.exitDate=exitDate;
+        emp.name=name;emp.email=email;emp.code=code;emp.department=department;emp.hireDate=hireDate;
         if(photoFile){emp.photo=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(photoFile);});}
         emp.initials=name.split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
         renderEmployees();renderRecent();renderBiometric();showEmployeeDetails(emp.id);
@@ -530,7 +526,49 @@ async function showEmployeeDetails(employeeId){
       showToast('Profil employé mis à jour.');
     }catch(err){console.error(err);showToast('Modification impossible : '+(err.message||'vérifiez les droits Supabase.'));saveButton.disabled=false;saveButton.textContent='Enregistrer les modifications';}
   });
+  const lifecycleForm=body.querySelector('#employeeLifecycleForm');
+  if(lifecycleForm){
+    if(!ppCanManageEmployees()){
+      lifecycleForm.querySelectorAll('input,textarea,button').forEach(control=>control.disabled=true);
+      lifecycleForm.hidden=true;
+    }else{
+      lifecycleForm.addEventListener('submit',async event=>{
+        event.preventDefault();
+        if(!ppCanManageEmployees()){showToast('Votre rôle ne permet pas de gérer les départs.');return;}
+        const button=lifecycleForm.querySelector('button[type="submit"]');
+        const eventDate=document.getElementById('employeeLifecycleDate').value;
+        const reason=document.getElementById('employeeLifecycleReason').value.trim();
+        if(!eventDate||reason.length<3){showToast('Indiquez une date et un motif valide.');return;}
+        button.disabled=true;button.textContent='Enregistrement…';
+        try{
+          const realId=emp.supabaseId||((typeof emp.id==='string'&&emp.id.includes('-'))?emp.id:null);
+          if(!ppSupabase||!realId)throw new Error('Cette opération nécessite un compte connecté.');
+          const rpcName=emp.active===false?'admin_reinstate_employee':'admin_record_employee_departure';
+          const rpcArgs=emp.active===false
+            ?{p_employee_id:realId,p_rehire_date:eventDate,p_reason:reason}
+            :{p_employee_id:realId,p_exit_date:eventDate,p_reason:reason};
+          const {error}=await ppSupabase.rpc(rpcName,rpcArgs);
+          if(error)throw error;
+          showToast(emp.active===false?'Réintégration enregistrée.':'Départ enregistré et accès agent désactivé.');
+          await ppLoadEmployees();
+          const refreshed=employees.find(x=>String(x.id)===String(realId));
+          if(refreshed)showEmployeeDetails(refreshed.id);
+        }catch(err){
+          console.error(err);showToast('Opération impossible : '+(err.message||'vérifiez les droits.'));
+          button.disabled=false;button.textContent=emp.active===false?'Confirmer la réintégration':'Confirmer le départ';
+        }
+      });
+    }
+  }
   modal.classList.add("open");
+  const lifecycleHistory=body.querySelector('#employeeLifecycleHistory');
+  if(lifecycleHistory&&ppSupabase&&emp.supabaseId){
+    try{
+      const {data,error}=await ppSupabase.from('employee_lifecycle_events').select('event_type,event_date,reason,created_at').eq('employee_id',emp.supabaseId).order('event_date',{ascending:false}).order('created_at',{ascending:false}).limit(20);
+      if(error)throw error;
+      lifecycleHistory.innerHTML=(data||[]).length?'<h3>Historique des départs et réintégrations</h3><div class="employee-detail-history-list">'+data.map(item=>'<div class="employee-detail-history-row"><strong>'+escapeHTML(item.event_type==='departure'?'Départ':'Réintégration')+' · '+escapeHTML(ppDateLabel(item.event_date))+'</strong><span>'+escapeHTML(item.reason)+'</span></div>').join('')+'</div>':'<p class="detail-empty">Aucun événement RH enregistré.</p>';
+    }catch(err){console.error(err);lifecycleHistory.innerHTML='<p class="detail-empty">Historique RH indisponible pour le moment.</p>';}
+  }
   const deviceBox=body.querySelector('#employeeDeviceRequests');
   if(emp.supabaseId|| (typeof emp.id==='string'&&emp.id.includes('-')))ppLoadDeviceRequests(emp.supabaseId||emp.id,deviceBox);
   const historyBox=body.querySelectorAll(".employee-detail-history")[1];
