@@ -463,6 +463,31 @@ function renderEmployees(){
   document.getElementById("employeeTable").innerHTML=list.map(e=>`<tr><td>${personHTML(e.name,e.code,e.initials,e.photo)}</td><td>${e.code}</td><td>${e.department}</td><td>${e.accountLinked?'<span class="bio-ok">● Compte associé</span>':'<span class="bio-missing">● À associer</span>'}</td><td>${statusHTML(e.status)}</td><td>${e.time}</td><td><button class="ghost-btn employee-view-btn" type="button" data-employee-id="${String(e.id)}">Voir</button></td></tr>`).join("")||`<tr><td colspan="7" style="text-align:center;color:#8794a6;padding:30px">Aucun employé trouvé.</td></tr>`;
 }
 function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+async function ppLoadEmployeeContracts(employeeId,container){
+  if(!container)return;
+  if(!ppSupabase||!employeeId){container.innerHTML='<p class="detail-empty">Les contrats sont disponibles avec un compte connecté.</p>';return;}
+  try{
+    const {data,error}=await ppSupabase.from('employee_contracts')
+      .select('contract_type,start_date,end_date,notes,created_at')
+      .eq('employee_id',employeeId)
+      .order('start_date',{ascending:false})
+      .order('created_at',{ascending:false})
+      .limit(30);
+    if(error)throw error;
+    const today=ppLocalDateISO();
+    const rows=data||[];
+    container.innerHTML=rows.length
+      ?'<h3>Historique des contrats</h3><div class="employee-detail-history-list">'+rows.map(item=>{
+        const status=!item.end_date?'Sans échéance':item.end_date<today?'Échu':item.end_date<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)?'Expire bientôt':'En cours';
+        return '<div class="employee-detail-history-row"><strong>'+escapeHTML(item.contract_type)+' · '+escapeHTML(status)+'</strong><span>Du '+escapeHTML(ppDateLabel(item.start_date))+' au '+escapeHTML(item.end_date?ppDateLabel(item.end_date):'sans échéance')+'</span>'+(item.notes?'<span>'+escapeHTML(item.notes)+'</span>':'')+'</div>';
+      }).join('')+'</div>'
+      :'<p class="detail-empty">Aucun contrat enregistré pour cet employé.</p>';
+  }catch(error){
+    console.error('Chargement des contrats impossible:',error);
+    container.innerHTML='<p class="detail-empty">Historique des contrats indisponible pour le moment.</p>';
+  }
+}
+
 async function showEmployeeDetails(employeeId){
   const emp=employees.find(e=>String(e.id)===String(employeeId)||String(e.supabaseId)===String(employeeId));
   if(!emp){showToast("Employé introuvable.");return;}
@@ -482,7 +507,7 @@ async function showEmployeeDetails(employeeId){
     <label>Remplacer la photo (facultatif)<input id="editEmployeePhoto" type="file" accept="image/*"></label>
     <div class="employee-detail-grid"><div><small>Statut du jour</small><strong>${escapeHTML(labels[emp.status]||emp.status||"Non renseigné")}</strong></div><div><small>Dernier pointage</small><strong>${escapeHTML(emp.time||"—")}</strong></div><div><small>Compte agent</small><strong>${emp.accountLinked?"Associé":"Non associé"}</strong></div></div>
     <button class="primary-btn full" type="submit">Enregistrer les modifications</button><p class="employee-edit-note">Les changements sont réservés aux administrateurs et responsables autorisés.</p>
-  </form><section id="employeeLifecyclePanel" class="employee-detail-history"><h3>${emp.active===false?'Réintégrer cet employé':'Enregistrer son départ'}</h3><form id="employeeLifecycleForm"><label>Date ${emp.active===false?'de réintégration':'de sortie'}<input id="employeeLifecycleDate" type="date" required max="${lifecycleToday}" value="${lifecycleToday}"></label><label>Motif<textarea id="employeeLifecycleReason" required minlength="3" maxlength="500" rows="3" placeholder="Expliquez brièvement la décision…"></textarea></label><button class="${emp.active===false?'primary-btn':'ghost-btn'} full" type="submit">${emp.active===false?'Confirmer la réintégration':'Confirmer le départ'}</button></form><div id="employeeLifecycleHistory"><p class="detail-loading">Chargement de l’historique RH…</p></div></section><div id="employeeDeviceRequests" class="employee-detail-history"><h3>Appareils des agents</h3><p class="detail-loading">Chargement des demandes…</p></div><div class="employee-detail-history"><h3>Historique récent</h3><p class="detail-loading">Chargement de l’historique…</p></div>`;
+  </form><section id="employeeLifecyclePanel" class="employee-detail-history"><h3>${emp.active===false?'Réintégrer cet employé':'Enregistrer son départ'}</h3><form id="employeeLifecycleForm"><label>Date ${emp.active===false?'de réintégration':'de sortie'}<input id="employeeLifecycleDate" type="date" required max="${lifecycleToday}" value="${lifecycleToday}"></label><label>Motif<textarea id="employeeLifecycleReason" required minlength="3" maxlength="500" rows="3" placeholder="Expliquez brièvement la décision…"></textarea></label><button class="${emp.active===false?'primary-btn':'ghost-btn'} full" type="submit">${emp.active===false?'Confirmer la réintégration':'Confirmer le départ'}</button></form><div id="employeeLifecycleHistory"><p class="detail-loading">Chargement de l’historique RH…</p></div></section><section id="employeeContractsPanel" class="employee-detail-history"><h3>Contrats de travail</h3><form id="employeeContractForm"><label>Type de contrat<select id="employeeContractType" required><option value="CDI">CDI</option><option value="CDD">CDD</option><option value="Stage">Stage</option><option value="Consultance">Consultance</option><option value="Autre">Autre</option></select></label><label>Date de début<input id="employeeContractStart" type="date" required value="${lifecycleToday}" max="${lifecycleToday}"></label><label>Date de fin (obligatoire sauf CDI)<input id="employeeContractEnd" type="date"></label><label>Notes (facultatif)<textarea id="employeeContractNotes" maxlength="1000" rows="2" placeholder="Référence du contrat, observations…"></textarea></label><button class="primary-btn full" type="submit">Enregistrer le contrat</button></form><div id="employeeContractHistory"><p class="detail-loading">Chargement des contrats…</p></div></section><div id="employeeDeviceRequests" class="employee-detail-history"><h3>Appareils des agents</h3><p class="detail-loading">Chargement des demandes…</p></div><div class="employee-detail-history"><h3>Historique récent</h3><p class="detail-loading">Chargement de l’historique…</p></div>`;
   const editForm=body.querySelector('#editEmployeeForm');
   if(!ppCanManageEmployees()){
     editForm.querySelectorAll('input,select,button').forEach(control=>control.disabled=true);
@@ -561,6 +586,9 @@ async function showEmployeeDetails(employeeId){
     }
   }
   modal.classList.add("open");
+  const contractHistory=body.querySelector('#employeeContractHistory');
+  const contractEmployeeId=emp.supabaseId||((typeof emp.id==='string'&&emp.id.includes('-'))?emp.id:null);
+  if(contractHistory)ppLoadEmployeeContracts(contractEmployeeId,contractHistory);
   const lifecycleHistory=body.querySelector('#employeeLifecycleHistory');
   if(lifecycleHistory&&ppSupabase&&emp.supabaseId){
     try{
@@ -568,6 +596,52 @@ async function showEmployeeDetails(employeeId){
       if(error)throw error;
       lifecycleHistory.innerHTML=(data||[]).length?'<h3>Historique des départs et réintégrations</h3><div class="employee-detail-history-list">'+data.map(item=>'<div class="employee-detail-history-row"><strong>'+escapeHTML(item.event_type==='departure'?'Départ':'Réintégration')+' · '+escapeHTML(ppDateLabel(item.event_date))+'</strong><span>'+escapeHTML(item.reason)+'</span></div>').join('')+'</div>':'<p class="detail-empty">Aucun événement RH enregistré.</p>';
     }catch(err){console.error(err);lifecycleHistory.innerHTML='<p class="detail-empty">Historique RH indisponible pour le moment.</p>';}
+  }
+  const contractForm=body.querySelector('#employeeContractForm');
+  if(contractForm){
+    const typeInput=contractForm.querySelector('#employeeContractType');
+    const endInput=contractForm.querySelector('#employeeContractEnd');
+    const syncContractEnd=()=>{
+      const isPermanent=typeInput.value==='CDI';
+      endInput.required=!isPermanent;
+      endInput.disabled=isPermanent;
+      if(isPermanent)endInput.value='';
+    };
+    typeInput.addEventListener('change',syncContractEnd);
+    syncContractEnd();
+    if(!ppCanManageEmployees()){
+      contractForm.hidden=true;
+    }else{
+      contractForm.addEventListener('submit',async event=>{
+        event.preventDefault();
+        if(!ppCanManageEmployees()){showToast('Votre rôle ne permet pas de gérer les contrats.');return;}
+        const button=contractForm.querySelector('button[type="submit"]');
+        const realId=emp.supabaseId||((typeof emp.id==='string'&&emp.id.includes('-'))?emp.id:null);
+        const contractType=typeInput.value;
+        const startDate=contractForm.querySelector('#employeeContractStart').value;
+        const endDate=endInput.value||null;
+        const notes=contractForm.querySelector('#employeeContractNotes').value.trim()||null;
+        if(!ppSupabase||!realId){showToast('La gestion des contrats nécessite un compte connecté.');return;}
+        if(!startDate||(contractType!=='CDI'&&!endDate)){showToast('Vérifiez les dates du contrat.');return;}
+        if(endDate&&endDate<startDate){showToast('La date de fin doit être égale ou postérieure à la date de début.');return;}
+        button.disabled=true;button.textContent='Enregistrement…';
+        try{
+          const {error}=await ppSupabase.rpc('admin_add_employee_contract',{
+            p_employee_id:realId,p_contract_type:contractType,p_start_date:startDate,p_end_date:endDate,p_notes:notes
+          });
+          if(error)throw error;
+          showToast('Contrat enregistré dans le dossier employé.');
+          contractForm.reset();
+          contractForm.querySelector('#employeeContractStart').value=ppLocalDateISO();
+          syncContractEnd();
+          await ppLoadEmployeeContracts(realId,body.querySelector('#employeeContractHistory'));
+        }catch(err){
+          console.error(err);showToast('Enregistrement du contrat impossible : '+(err.message||'vérifiez les droits.'));
+        }finally{
+          button.disabled=false;button.textContent='Enregistrer le contrat';
+        }
+      });
+    }
   }
   const deviceBox=body.querySelector('#employeeDeviceRequests');
   if(emp.supabaseId|| (typeof emp.id==='string'&&emp.id.includes('-')))ppLoadDeviceRequests(emp.supabaseId||emp.id,deviceBox);
