@@ -298,16 +298,29 @@ async function ppInit(){
 }
 async function ppRefreshHRAlerts(){
  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
- if(!ppSupabase||!ppSession||!ppOrganizationId){['dashboardPendingJustifications','dashboardPendingLeaves','dashboardPendingDevices'].forEach(id=>set(id,'—'));return;}
+ if(!ppSupabase||!ppSession||!ppOrganizationId){['dashboardPendingJustifications','dashboardPendingLeaves','dashboardPendingDevices','dashboardExpiringContracts','dashboardExpiredContracts'].forEach(id=>set(id,'—'));
+  const contractList=document.getElementById('dashboardContractList');if(contractList)contractList.innerHTML='<tr><td colspan="3" class="dashboard-empty">Connectez-vous pour consulter les échéances.</td></tr>';return;}
  try{
-  const [justifications,leaves,devices]=await Promise.all([
+  const [justifications,leaves,devices,contracts]=await Promise.all([
    ppSupabase.from('absence_justifications').select('id',{count:'exact',head:true}).eq('organization_id',ppOrganizationId).eq('status','pending'),
    ppSupabase.from('leave_requests').select('id',{count:'exact',head:true}).eq('organization_id',ppOrganizationId).eq('status','pending'),
-   ppSupabase.from('employee_devices').select('id',{count:'exact',head:true}).eq('organization_id',ppOrganizationId).eq('status','pending')
+   ppSupabase.from('employee_devices').select('id',{count:'exact',head:true}).eq('organization_id',ppOrganizationId).eq('status','pending'),
+   ppSupabase.rpc('admin_get_contract_alerts')
   ]);
   if(justifications.error)throw justifications.error;
   if(leaves.error)throw leaves.error;
   if(devices.error)throw devices.error;
+  if(contracts.error)throw contracts.error;
+  const contractData=contracts.data||{};
+  set('dashboardExpiringContracts',String(contractData.expiring_count??0));
+  set('dashboardExpiredContracts',String(contractData.expired_count??0));
+  const contractList=document.getElementById('dashboardContractList');
+  if(contractList){
+   const items=Array.isArray(contractData.items)?contractData.items:[];
+   contractList.innerHTML=items.length?items.map(item=>'<tr><td>'+escapeHTML(item.employee_name||'Employé')+'</td><td>'+escapeHTML(item.contract_type||'—')+'</td><td>'+escapeHTML(ppDateLabel(item.end_date))+'</td></tr>').join(''):'<tr><td colspan="3" class="dashboard-empty">Aucune échéance dans les 30 prochains jours.</td></tr>';
+  }
+  const contractCaption=document.getElementById('dashboardContractsCaption');
+  if(contractCaption)contractCaption.textContent='Période contrôlée : '+ppDateLabel(contractData.as_of)+' au '+ppDateLabel(contractData.horizon)+' · employés actifs';
   set('dashboardPendingJustifications',String(justifications.count||0));
   set('dashboardPendingLeaves',String(leaves.count||0));
   set('dashboardPendingDevices',String(devices.count||0));
@@ -315,7 +328,9 @@ async function ppRefreshHRAlerts(){
   set('dashboardAlertsCaption',total?total+' demande(s) nécessitent votre attention.':'Aucune demande en attente pour le moment.');
  }catch(error){
   console.error('Chargement des alertes RH impossible:',error);
-  ['dashboardPendingJustifications','dashboardPendingLeaves','dashboardPendingDevices'].forEach(id=>set(id,'—'));
+  ['dashboardPendingJustifications','dashboardPendingLeaves','dashboardPendingDevices','dashboardExpiringContracts','dashboardExpiredContracts'].forEach(id=>set(id,'—'));
+  const contractList=document.getElementById('dashboardContractList');if(contractList)contractList.innerHTML='<tr><td colspan="3" class="dashboard-empty">Échéances temporairement indisponibles.</td></tr>';
+  const contractCaption=document.getElementById('dashboardContractsCaption');if(contractCaption)contractCaption.textContent='Impossible de charger les échéances.';
   set('dashboardAlertsCaption','Alertes indisponibles. Vérifiez les droits et la connexion.');
  }
 }
