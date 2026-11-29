@@ -568,3 +568,8 @@ body{background:#edf3fc;color:#142344}
 .security-severity{display:inline-flex;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:650;background:#eef2f6;color:#475569}.security-severity.info{background:#eaf2fb;color:#315d8a}.security-severity.warning{background:#fff2df;color:#985b13}.security-severity.high{background:#fcebec;color:#a23c42}
 
 .dashboard-alert-grid{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:900px){.dashboard-alert-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.dashboard-alert-grid{grid-template-columns:1fr}}
+
+
+/* PWA connection state */
+.network-status{position:sticky;top:72px;z-index:9;padding:12px 20px;background:#fff4df;border-bottom:1px solid #f1d5a5;color:#80500e;font-size:12px;font-weight:650;line-height:1.5}.network-status[hidden]{display:none}
+@media(max-width:700px){.network-status{top:62px;padding:10px 14px;font-size:11px}}
