@@ -1,4 +1,4 @@
-const CACHE_NAME = 'presencepro-shell-v1';
+const CACHE_NAME = 'presencepro-shell-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -6,7 +6,7 @@ const APP_SHELL = [
   './icons/icon.svg',
   './css/style.css?v=20261129-pwa-shell',
   './js/supabase-config.js',
-  './js/app.js?v=20261129-pwa-shell'
+  './js/app.js?v=20261129-xss-hardening-2'
 ];
 
 self.addEventListener('install', event => {
