@@ -458,12 +458,19 @@ document.querySelectorAll(".nav-item").forEach(btn=>btn.addEventListener("click"
 document.getElementById("mobileMenu").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
 
 function personHTML(name,code,initials,photo=""){
-  const avatar=photo
-    ? `<img class="person-photo" src="${photo}" alt="Photo de ${name}" width="70" height="70" loading="lazy">`
-    : `<div class="person-avatar">${initials}</div>`;
-  return `<div class="person">${avatar}<div class="person-details"><strong>${name}</strong><small>${code}</small></div></div>`;
+  const safeName=escapeHTML(name||"Employé");
+  const safeCode=escapeHTML(code||"");
+  const safeInitials=escapeHTML(initials||"?");
+  const safePhoto=typeof photo==="string"&&/^https:\/\//i.test(photo)?escapeHTML(photo):"";
+  const avatar=safePhoto
+    ? `<img class="person-photo" src="${safePhoto}" alt="Photo de ${safeName}" width="70" height="70" loading="lazy">`
+    : `<div class="person-avatar">${safeInitials}</div>`;
+  return `<div class="person">${avatar}<div class="person-details"><strong>${safeName}</strong><small>${safeCode}</small></div></div>`;
 }
-function statusHTML(status){return `<span class="status ${status}">${labels[status]}</span>`;}
+function statusHTML(status){
+  const safeStatus=["present","late","absent"].includes(status)?status:"absent";
+  return `<span class="status ${safeStatus}">${escapeHTML(labels[safeStatus]||"Inconnu")}</span>`;
+}
 
 function renderRecent(){
   const body=document.getElementById("recentTable");if(!body)return;
@@ -475,7 +482,7 @@ function renderEmployees(){
   const filter=document.getElementById("employeeFilter").value;
   const accountFilter=document.getElementById("employeeAccountFilter")?.value||"all";
   const list=employees.filter(e=>(e.name.toLowerCase().includes(q)||e.code.toLowerCase().includes(q))&&(filter==="all"||e.status===filter)&&(accountFilter==="all"||(accountFilter==="linked"&&e.accountLinked)||(accountFilter==="unlinked"&&!e.accountLinked)));
-  document.getElementById("employeeTable").innerHTML=list.map(e=>`<tr><td>${personHTML(e.name,e.code,e.initials,e.photo)}</td><td>${e.code}</td><td>${e.department}</td><td>${e.accountLinked?'<span class="bio-ok">● Compte associé</span>':'<span class="bio-missing">● À associer</span>'}</td><td>${statusHTML(e.status)}</td><td>${e.time}</td><td><button class="ghost-btn employee-view-btn" type="button" data-employee-id="${String(e.id)}">Voir</button></td></tr>`).join("")||`<tr><td colspan="7" style="text-align:center;color:#8794a6;padding:30px">Aucun employé trouvé.</td></tr>`;
+  document.getElementById("employeeTable").innerHTML=list.map(e=>`<tr><td>${personHTML(e.name,e.code,e.initials,e.photo)}</td><td>${escapeHTML(e.code)}</td><td>${escapeHTML(e.department)}</td><td>${e.accountLinked?'<span class="bio-ok">● Compte associé</span>':'<span class="bio-missing">● À associer</span>'}</td><td>${statusHTML(e.status)}</td><td>${escapeHTML(e.time)}</td><td><button class="ghost-btn employee-view-btn" type="button" data-employee-id="${escapeHTML(e.id)}">Voir</button></td></tr>`).join("")||`<tr><td colspan="7" style="text-align:center;color:#8794a6;padding:30px">Aucun employé trouvé.</td></tr>`;
 }
 function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 async function ppLoadEmployeeContracts(employeeId,container){
