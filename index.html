@@ -368,6 +368,17 @@
             <label><input type="checkbox" name="workingDay" value="7"> Dimanche</label>
           </div>
         </fieldset>
+        <fieldset class="settings-days-fieldset">
+          <legend>Vérification de présence sur site</legend>
+          <label><input id="settingsGeofenceEnabled" type="checkbox"> Exiger une position GPS au moment du pointage</label>
+          <div class="toolbar" style="align-items:end;flex-wrap:wrap;margin-top:12px">
+            <label>Latitude<input id="settingsGeofenceLatitude" type="number" step="any" placeholder="-4.3"></label>
+            <label>Longitude<input id="settingsGeofenceLongitude" type="number" step="any" placeholder="15.3"></label>
+            <label>Rayon autorisé (mètres)<input id="settingsGeofenceRadius" type="number" min="50" max="1000" step="10" value="150"></label>
+            <button class="ghost-btn" id="setGeofenceLocationButton" type="button" onclick="setCompanyGeofenceLocation()">Utiliser ma position actuelle</button>
+          </div>
+          <p class="settings-help">Option facultative. Si elle est activée, le téléphone demande une seule position lors du pointage. Aucune localisation en arrière-plan. Précision GPS exigée : 100 m maximum. Définissez le point central depuis le site de l’entreprise.</p>
+        </fieldset>
         <p class="settings-help">Sélectionnez les jours réellement travaillés par votre entreprise. Sans calendrier configuré, PrésencePro ne devra pas déclarer automatiquement d'absence.</p>
         <button class="primary-btn full" type="submit">Enregistrer les horaires et jours</button>
       </form>
@@ -430,6 +441,6 @@
   <script src="js/supabase-config.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="js/app.js?v=20261129-qr-hardening-1"></script>
+  <script src="js/app.js?v=20261129-geofence-1"></script>
 </body>
 </html>
