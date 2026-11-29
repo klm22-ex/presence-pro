@@ -175,6 +175,15 @@
               <button class="dashboard-alert-item" type="button" onclick="navigateTo('devices')"><span class="dashboard-alert-number" id="dashboardPendingDevices">—</span><span><strong>Changements de téléphone</strong><small>Appareils à autoriser ou refuser</small></span><span aria-hidden="true">→</span></button>
             </div>
           </article>
+          <article class="panel dashboard-contracts-panel">
+            <div class="panel-head"><div><h2>Suivi des contrats</h2><p id="dashboardContractsCaption">Échéances des contrats des employés actifs</p></div><button class="ghost-btn" type="button" onclick="navigateTo('employees')">Voir les employés →</button></div>
+            <div class="dashboard-insight-metrics">
+              <div><span>À renouveler sous 30 jours</span><strong id="dashboardExpiringContracts">—</strong></div>
+              <div><span>Contrats échus sans suite enregistrée</span><strong id="dashboardExpiredContracts">—</strong></div>
+            </div>
+            <div class="panel-head dashboard-insight-subhead"><div><h3>Prochaines échéances</h3><p>Les dix échéances les plus proches, si disponibles.</p></div></div>
+            <div class="table-wrap"><table><thead><tr><th>Employé</th><th>Contrat</th><th>Fin prévue</th></tr></thead><tbody id="dashboardContractList"><tr><td colspan="3" class="dashboard-empty">Chargement des échéances…</td></tr></tbody></table></div>
+          </article>
           <article class="panel dashboard-insights-panel">
             <div class="panel-head"><div><h2>Vigilance RH · 30 jours</h2><p id="dashboardInsightsCaption">Analyse des pointages enregistrés sur les 30 derniers jours</p></div><button class="ghost-btn" type="button" onclick="navigateTo('reports')">Voir les rapports</button></div>
             <div class="dashboard-insight-metrics">
@@ -415,6 +424,6 @@
   <script src="js/supabase-config.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="js/app.js?v=20261129-employee-contracts-v2"></script>
+  <script src="js/app.js?v=20261129-contract-alerts"></script>
 </body>
 </html>
