@@ -1194,7 +1194,7 @@ document.getElementById('leaveRequestForm')?.addEventListener('submit',submitLea
 
 async function ppLoadOrganizationSettings(){
   if(!ppSupabase||!ppOrganizationId)return;
-  try{const {data,error}=await ppSupabase.from('organization_settings').select('organization_name,start_time,end_time,working_days').eq('organization_id',ppOrganizationId).maybeSingle();if(error)throw error;if(data){const cfg=readAppSettings();cfg.organizationName=data.organization_name||cfg.organizationName;cfg.startTime=data.start_time||cfg.startTime;cfg.endTime=data.end_time||cfg.endTime;cfg.workingDays=Array.isArray(data.working_days)?data.working_days.map(Number):null;localStorage.setItem(PP_SETTINGS_KEY,JSON.stringify(cfg));refreshSettingsUI();}}catch(e){console.warn('Paramètres partagés non chargés :',e.message);}
+  try{const {data,error}=await ppSupabase.from('organization_settings').select('organization_name,start_time,end_time,working_days,geofence_enabled,geofence_latitude,geofence_longitude,geofence_radius_meters').eq('organization_id',ppOrganizationId).maybeSingle();if(error)throw error;if(data){const cfg=readAppSettings();cfg.organizationName=data.organization_name||cfg.organizationName;cfg.startTime=data.start_time||cfg.startTime;cfg.endTime=data.end_time||cfg.endTime;cfg.workingDays=Array.isArray(data.working_days)?data.working_days.map(Number):null;cfg.geofenceEnabled=!!data.geofence_enabled;cfg.geofenceLatitude=data.geofence_latitude;cfg.geofenceLongitude=data.geofence_longitude;cfg.geofenceRadiusMeters=data.geofence_radius_meters||150;localStorage.setItem(PP_SETTINGS_KEY,JSON.stringify(cfg));refreshSettingsUI();}}catch(e){console.warn('Paramètres partagés non chargés :',e.message);}
 }
 function openSubscriptionInfo(){document.getElementById('subscriptionModal')?.classList.add('open');}
 function closeSubscriptionInfo(){document.getElementById('subscriptionModal')?.classList.remove('open');}
@@ -1211,7 +1211,13 @@ function refreshSettingsUI(){
   const startInput=document.getElementById('settingsStartTime');if(startInput)startInput.value=cfg.startTime||'08:00';
   const endInput=document.getElementById('settingsEndTime');if(endInput)endInput.value=cfg.endTime||'16:00';
   document.querySelectorAll('input[name="workingDay"]').forEach(input=>{input.checked=Array.isArray(cfg.workingDays)&&cfg.workingDays.includes(Number(input.value));});
+  const geoEnabled=document.getElementById('settingsGeofenceEnabled');if(geoEnabled)geoEnabled.checked=!!cfg.geofenceEnabled;
+  const geoLat=document.getElementById('settingsGeofenceLatitude');if(geoLat)geoLat.value=cfg.geofenceLatitude??'';
+  const geoLon=document.getElementById('settingsGeofenceLongitude');if(geoLon)geoLon.value=cfg.geofenceLongitude??'';
+  const geoRadius=document.getElementById('settingsGeofenceRadius');if(geoRadius)geoRadius.value=cfg.geofenceRadiusMeters||150;
 }
+function ppGetCurrentLocation(){return new Promise((resolve,reject)=>{if(!navigator.geolocation){reject(new Error('La géolocalisation n’est pas disponible sur cet appareil.'));return;}navigator.geolocation.getCurrentPosition(position=>resolve({latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy}),error=>{const messages={1:'Autorisez la localisation dans les réglages du navigateur.',2:'Position GPS indisponible. Réessayez dans un endroit dégagé.',3:'La localisation prend trop de temps. Réessayez.'};reject(new Error(messages[error.code]||'Impossible de récupérer votre position.'));},{enableHighAccuracy:true,maximumAge:0,timeout:15000});});}
+async function setCompanyGeofenceLocation(){const button=document.getElementById('setGeofenceLocationButton');if(button){button.disabled=true;button.textContent='Localisation…';}try{const position=await ppGetCurrentLocation();if(position.accuracy>100)throw new Error('La précision GPS est trop faible ('+Math.round(position.accuracy)+' m). Réessayez à l’extérieur.');document.getElementById('settingsGeofenceLatitude').value=position.latitude.toFixed(6);document.getElementById('settingsGeofenceLongitude').value=position.longitude.toFixed(6);showToast('Position de l’entreprise renseignée (précision ±'+Math.round(position.accuracy)+' m).');}catch(error){showToast(error.message||'Position impossible à récupérer.');}finally{if(button){button.disabled=false;button.textContent='Utiliser ma position actuelle';}}}
 function openSettingsModal(tab='organization'){
   if(!ppCanManageOrganizationSettings()){showToast('Les paramètres sont réservés au propriétaire et aux administrateurs.');return;}
   refreshSettingsUI();const modal=document.getElementById('settingsModal');if(!modal)return;
@@ -1237,11 +1243,16 @@ document.getElementById('settingsOrganizationForm')?.addEventListener('submit',a
 document.getElementById('settingsHoursForm')?.addEventListener('submit',async e=>{
   e.preventDefault();if(!ppCanManageOrganizationSettings()){showToast('Votre rôle ne permet pas de modifier les horaires.');return;}const start=document.getElementById('settingsStartTime').value,end=document.getElementById('settingsEndTime').value;
   if(!start||!end||start>=end){showToast('Choisissez une heure de début antérieure à l’heure de fin.');return;}
+   const geofenceEnabled=!!document.getElementById('settingsGeofenceEnabled')?.checked;
+   const geofenceLatitude=Number(document.getElementById('settingsGeofenceLatitude')?.value);
+   const geofenceLongitude=Number(document.getElementById('settingsGeofenceLongitude')?.value);
+   const geofenceRadiusMeters=Number(document.getElementById('settingsGeofenceRadius')?.value||150);
+   if(geofenceEnabled&&(!Number.isFinite(geofenceLatitude)||geofenceLatitude < -90||geofenceLatitude>90||!Number.isFinite(geofenceLongitude)||geofenceLongitude < -180||geofenceLongitude>180||!Number.isInteger(geofenceRadiusMeters)||geofenceRadiusMeters<50||geofenceRadiusMeters>1000)){showToast('Renseignez une position GPS valide et un rayon compris entre 50 et 1 000 mètres.');return;}
   const workingDays=[...document.querySelectorAll('input[name="workingDay"]:checked')].map(input=>Number(input.value)).sort((a,b)=>a-b);
   if(!workingDays.length){showToast('Sélectionnez au moins un jour habituel de travail.');return;}
-  const cfg=readAppSettings();cfg.startTime=start;cfg.endTime=end;cfg.workingDays=workingDays;
+  const cfg=readAppSettings();cfg.startTime=start;cfg.endTime=end;cfg.workingDays=workingDays;cfg.geofenceEnabled=geofenceEnabled;cfg.geofenceLatitude=geofenceEnabled?geofenceLatitude:null;cfg.geofenceLongitude=geofenceEnabled?geofenceLongitude:null;cfg.geofenceRadiusMeters=geofenceRadiusMeters;
   if(ppSupabase&&ppSession&&ppOrganizationId){
-    const {error}=await ppSupabase.from('organization_settings').upsert({organization_id:ppOrganizationId,start_time:start,end_time:end,working_days:workingDays,organization_name:cfg.organizationName||'PrésencePro',updated_at:new Date().toISOString()},{onConflict:'organization_id'});
+    const {error}=await ppSupabase.from('organization_settings').upsert({organization_id:ppOrganizationId,start_time:start,end_time:end,working_days:workingDays,organization_name:cfg.organizationName||'PrésencePro',geofence_enabled:geofenceEnabled,geofence_latitude:geofenceEnabled?geofenceLatitude:null,geofence_longitude:geofenceEnabled?geofenceLongitude:null,geofence_radius_meters:geofenceRadiusMeters,updated_at:new Date().toISOString()},{onConflict:'organization_id'});
     if(error){console.error('Synchronisation du calendrier impossible:',error);showToast('Impossible de synchroniser les horaires et jours. Réessayez.');return;}
   }
   localStorage.setItem(PP_SETTINGS_KEY,JSON.stringify(cfg));refreshSettingsUI();employees.forEach(emp=>{if(emp.time&&emp.time!=='—')emp.status=ppAttendanceStatus(new Date(`${ppLocalDateISO()}T${emp.time}:00`).toISOString());});renderEmployees();renderRecent();renderHistory();ppRefreshDashboard();showToast('Horaires et jours de travail enregistrés.');closeSettingsModal();
@@ -1730,7 +1741,7 @@ async function loadSecurityEvents(){
    attendance_arrival:'Arrivée enregistrée',attendance_departure:'Départ enregistré',
    repeat_scan_blocked:'Pointage supplémentaire bloqué',invalid_qr_scan:'QR invalide ou expiré',
    unauthorized_device_scan:'Appareil non autorisé',device_approved:'Téléphone autorisé',
-   device_rejected:'Changement de téléphone refusé'
+   device_rejected:'Changement de téléphone refusé',outside_geofence:'Pointage hors du périmètre'
   };
   const severity={info:'Information',warning:'À surveiller',high:'Critique'};
   set('securityEventsCaption',(data||[]).length+' événement(s) récent(s) · 100 maximum affichés');
@@ -1801,7 +1812,15 @@ async function ppProcessCompanyQr(text){
   const {data:emp,error}=await ppSupabase.from('employees').select('id,full_name,code').eq('organization_id',payload.organization_id).eq('auth_user_id',ppSession.user.id).maybeSingle();
   if(error){setKioskFeedback('error','Vérification impossible','Un problème est survenu lors de la vérification de votre profil.');showToast(error.message||'Erreur de vérification du profil.');return;}
   if(!emp){setKioskFeedback('error','Profil non associé','Demandez à votre administrateur d’associer votre compte à votre fiche employé.');showToast('Aucun employé associé à ce compte dans cette entreprise.');return;}
-  const {data:result,error:recordError}=await ppSupabase.rpc('record_my_attendance_with_qr',{p_organization_id:payload.organization_id,p_token:payload.token,p_device_id:ppDeviceId()});
+  let latitude=null,longitude=null,accuracy=null;
+  const {data:geoSettings,error:geoError}=await ppSupabase.from('organization_settings').select('geofence_enabled').eq('organization_id',payload.organization_id).maybeSingle();
+  if(geoError){setKioskFeedback('error','Vérification impossible','Impossible de lire les règles de présence de l’entreprise.');showToast(geoError.message||'Paramètres de présence indisponibles.');return;}
+  if(geoSettings?.geofence_enabled){
+    setKioskFeedback('loading','Vérification de la présence','Autorisez une position GPS ponctuelle pour confirmer que vous êtes sur le site.');
+    try{const position=await ppGetCurrentLocation();latitude=position.latitude;longitude=position.longitude;accuracy=position.accuracy;if(accuracy>100)throw new Error('Précision GPS insuffisante ('+Math.round(accuracy)+' m). Réessayez à l’extérieur.');}
+    catch(locationError){setKioskFeedback('error','Localisation nécessaire',locationError.message||'Activez la localisation puis réessayez.');showToast(locationError.message||'Localisation nécessaire.');return;}
+  }
+  const {data:result,error:recordError}=await ppSupabase.rpc('record_my_attendance_with_qr',{p_organization_id:payload.organization_id,p_token:payload.token,p_device_id:ppDeviceId(),p_latitude:latitude,p_longitude:longitude,p_accuracy_meters:accuracy});
   if(recordError){
     const msg=(recordError.message||'').toLowerCase();
     const expired=msg.includes('token')||msg.includes('qr')||msg.includes('expired')||msg.includes('expire');
