@@ -1290,7 +1290,7 @@ async function updateBiometricDeviceStatus(){
 }
 function refreshBiometricEmployeeSelect(){
   const select=document.getElementById("biometricEmployee");if(!select)return;
-  select.innerHTML=employees.map(e=>`<option value="${e.id}">${e.name} — ${e.code}</option>`).join("");
+  select.innerHTML=employees.map(e=>`<option value="${escapeHTML(e.id)}">${escapeHTML(e.name)} — ${escapeHTML(e.code)}</option>`).join("");
 }
 function refreshBioFlags(){
   const store=loadBioStore();
