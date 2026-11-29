@@ -6,7 +6,7 @@ const APP_SHELL = [
   './icons/icon.svg',
   './css/style.css?v=20261129-pwa-shell',
   './js/supabase-config.js',
-  './js/app.js?v=20261129-qr-hardening-1'
+  './js/app.js?v=20261129-geofence-1'
 ];
 
 self.addEventListener('install', event => {
