@@ -1831,3 +1831,27 @@ async function verifyEmployeeBiometric(){
 }
 const _navigateTo=navigateTo;
 navigateTo=function(id){_navigateTo(id);if(id==='kiosk')loadEmployeeIdentity();};
+
+
+/* Progressive Web App: installable shell, online-only attendance data. */
+function ppUpdateNetworkStatus(){
+  const banner=document.getElementById('networkStatus');
+  if(!banner)return;
+  const offline=!navigator.onLine;
+  banner.hidden=!offline;
+  banner.textContent=offline
+    ? 'Vous êtes hors ligne. Les données et le pointage nécessitent une connexion Internet. Ne tentez pas d’enregistrer une présence avant le retour de la connexion.'
+    : '';
+}
+function ppRegisterPWA(){
+  ppUpdateNetworkStatus();
+  window.addEventListener('online',ppUpdateNetworkStatus);
+  window.addEventListener('offline',ppUpdateNetworkStatus);
+  if('serviceWorker' in navigator && location.protocol==='https:'){
+    window.addEventListener('load',()=>{
+      navigator.serviceWorker.register('./service-worker.js')
+        .catch(error=>console.warn('Installation PWA indisponible :',error));
+    },{once:true});
+  }
+}
+ppRegisterPWA();
