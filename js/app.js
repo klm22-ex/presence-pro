@@ -1236,7 +1236,7 @@ document.getElementById('settingsOrganizationForm')?.addEventListener('submit',a
   if(ppSupabase&&ppSession&&ppOrganizationId){
     const {error}=await ppSupabase.from('organizations').update({name}).eq('id',ppOrganizationId);
     if(error){console.warn('Organisation non synchronisée avec Supabase:',error);localStorage.setItem(PP_SETTINGS_KEY,JSON.stringify(cfg));refreshSettingsUI();showToast('Nom enregistré sur cet appareil. Exécutez la migration SQL V15 pour activer la synchronisation.');closeSettingsModal();return;}
-    const current=readAppSettings();const {error:settingsError}=await ppSupabase.from('organization_settings').upsert({organization_id:ppOrganizationId,organization_name:name,start_time:current.startTime||'08:00',end_time:current.endTime||'16:00',updated_at:new Date().toISOString()},{onConflict:'organization_id'});if(settingsError)console.warn('Nom non copié dans les paramètres partagés:',settingsError.message);
+    const current=readAppSettings();const {error:settingsError}=await ppSupabase.from('organization_settings').upsert({organization_id:ppOrganizationId,organization_name:name,start_time:current.startTime||'08:00',end_time:current.endTime||'16:00',geofence_enabled:!!current.geofenceEnabled,geofence_latitude:current.geofenceLatitude??null,geofence_longitude:current.geofenceLongitude??null,geofence_radius_meters:current.geofenceRadiusMeters||150,updated_at:new Date().toISOString()},{onConflict:'organization_id'});if(settingsError)console.warn('Nom non copié dans les paramètres partagés:',settingsError.message);
   }
   localStorage.setItem(PP_SETTINGS_KEY,JSON.stringify(cfg));refreshSettingsUI();showToast('Nom de l’organisation enregistré.');closeSettingsModal();
 });
