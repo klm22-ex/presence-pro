@@ -1813,9 +1813,9 @@ async function ppProcessCompanyQr(text){
   if(error){setKioskFeedback('error','Vérification impossible','Un problème est survenu lors de la vérification de votre profil.');showToast(error.message||'Erreur de vérification du profil.');return;}
   if(!emp){setKioskFeedback('error','Profil non associé','Demandez à votre administrateur d’associer votre compte à votre fiche employé.');showToast('Aucun employé associé à ce compte dans cette entreprise.');return;}
   let latitude=null,longitude=null,accuracy=null;
-  const {data:geoSettings,error:geoError}=await ppSupabase.from('organization_settings').select('geofence_enabled').eq('organization_id',payload.organization_id).maybeSingle();
+  const {data:geofenceRequired,error:geoError}=await ppSupabase.rpc('get_my_geofence_requirement',{p_organization_id:payload.organization_id});
   if(geoError){setKioskFeedback('error','Vérification impossible','Impossible de lire les règles de présence de l’entreprise.');showToast(geoError.message||'Paramètres de présence indisponibles.');return;}
-  if(geoSettings?.geofence_enabled){
+  if(geofenceRequired){
     setKioskFeedback('loading','Vérification de la présence','Autorisez une position GPS ponctuelle pour confirmer que vous êtes sur le site.');
     try{const position=await ppGetCurrentLocation();latitude=position.latitude;longitude=position.longitude;accuracy=position.accuracy;if(accuracy>100)throw new Error('Précision GPS insuffisante ('+Math.round(accuracy)+' m). Réessayez à l’extérieur.');}
     catch(locationError){setKioskFeedback('error','Localisation nécessaire',locationError.message||'Activez la localisation puis réessayez.');showToast(locationError.message||'Localisation nécessaire.');return;}
