@@ -1778,7 +1778,21 @@ async function startQrScan(){
     showToast('Impossible d’ouvrir la caméra. Vérifiez l’autorisation caméra et utilisez HTTPS.');
   }
 }
+let qrScanProcessing=false;
 async function handleCompanyQr(text){
+  if(qrScanProcessing)return;
+  qrScanProcessing=true;
+  try{
+    await ppProcessCompanyQr(text);
+  }catch(error){
+    console.error('Pointage QR impossible:',error);
+    setKioskFeedback('error','Pointage non confirmé',error?.message||'Vérifiez votre connexion puis réessayez.');
+    showToast(error?.message||'Pointage impossible. Réessayez.');
+  }finally{
+    qrScanProcessing=false;
+  }
+}
+async function ppProcessCompanyQr(text){
   setKioskFeedback('loading','Vérification du QR','Contrôle de sa validité et de votre compte…');
   let payload;try{payload=JSON.parse(text);}catch{setKioskFeedback('error','QR non reconnu','Ce code ne correspond pas à un QR PrésencePro.');showToast('QR PrésencePro non reconnu.');return;}
   if(payload.type!=='presencepro-company'||!payload.organization_id||!payload.token){setKioskFeedback('error','QR invalide','Le code est incomplet ou n’est pas un QR quotidien.');showToast('QR du jour invalide ou incomplet.');return;}
