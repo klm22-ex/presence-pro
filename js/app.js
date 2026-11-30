@@ -1843,25 +1843,48 @@ async function ppProcessCompanyQr(text){
   showToast(action+' enregistrée pour '+name+'.');
   await loadAgentHistory();await loadMyLeaveRequests();
 }
-async function showCompanyQr(){
+let companyQrRefreshTimer=null;
+let companyQrRefreshBusy=false;
+let companyQrActive=false;
+function ppScheduleCompanyQrRefresh(delay=50000){
+  if(companyQrRefreshTimer)clearTimeout(companyQrRefreshTimer);
+  companyQrRefreshTimer=setTimeout(()=>{
+    const box=document.getElementById('companyQr');
+    const section=box?.closest('.page-section');
+    if(!companyQrActive||!section?.classList.contains('active'))return;
+    if(document.visibilityState==='hidden'){ppScheduleCompanyQrRefresh(10000);return;}
+    showCompanyQr(true);
+  },delay);
+}
+async function showCompanyQr(silent=false){
   const box=document.getElementById('companyQr'); if(!box)return;
-  if(!ppSupabase||!ppSession||!ppOrganizationId||!['owner','admin'].includes(ppUserRole)){showToast('Accès refusé : connectez-vous avec un compte administrateur autorisé.');return;}
-  if(typeof QRCode==='undefined'){showToast('Le générateur QR n’est pas chargé. Actualisez la page puis réessayez.');return;}
-  box.innerHTML='Génération du QR quotidien…';
+  if(!ppSupabase||!ppSession||!ppOrganizationId||!['owner','admin'].includes(ppUserRole)){if(!silent)showToast('Accès refusé : connectez-vous avec un compte administrateur autorisé.');return;}
+  if(typeof QRCode==='undefined'){if(!silent)showToast('Le générateur QR n’est pas chargé. Actualisez la page puis réessayez.');return;}
+  if(companyQrRefreshBusy)return;
+  companyQrRefreshBusy=true;
+  if(!silent)box.textContent='Génération du QR sécurisé…';
   try{
     const {data,error}=await ppSupabase.rpc('get_daily_company_qr',{p_organization_id:ppOrganizationId});
     if(error)throw error;
     const payload={type:'presencepro-company',organization_id:data.organization_id,token:data.token,version:2};
     box.innerHTML='';
     new QRCode(box,{text:JSON.stringify(payload),width:200,height:200,correctLevel:QRCode.CorrectLevel.M});
-    const expiry=new Date(data.expires_at).toLocaleString('fr-FR',{timeZone:'Africa/Kinshasa',dateStyle:'short',timeStyle:'short'});
+    const expiry=new Date(data.expires_at).toLocaleTimeString('fr-FR',{timeZone:'Africa/Kinshasa',hour:'2-digit',minute:'2-digit',second:'2-digit'});
     const label=document.createElement('small');
-    label.textContent='Valable jusqu’au '+expiry+' • Fuseau Africa/Kinshasa';
+    label.textContent='QR renouvelé automatiquement • expire à '+expiry+' (Kinshasa)';
     box.appendChild(label);
-    showToast('QR quotidien sécurisé prêt à être affiché.');
+    companyQrActive=true;
+    ppScheduleCompanyQrRefresh(50000);
+    if(!silent)showToast('QR sécurisé prêt. Renouvellement automatique toutes les 50 secondes.');
   }catch(e){
-    box.textContent='QR indisponible';
-    showToast(e.message||'Impossible de générer le QR du jour.');
+    box.innerHTML='';
+    if(!silent)showToast(e.message||'Impossible de générer le QR du jour.');
+    const label=document.createElement('small');
+    label.textContent='Actualisation du QR impossible. Réessayez dans quelques instants.';
+    box.appendChild(label);
+    ppScheduleCompanyQrRefresh(10000);
+  }finally{
+    companyQrRefreshBusy=false;
   }
 }
 async function verifyEmployeeBiometric(){
@@ -1870,7 +1893,7 @@ async function verifyEmployeeBiometric(){
   catch(e){showToast('Vérification biométrique annulée ou refusée.');}
 }
 const _navigateTo=navigateTo;
-navigateTo=function(id){_navigateTo(id);if(id==='kiosk')loadEmployeeIdentity();};
+navigateTo=function(id){_navigateTo(id);if(id==='kiosk'){loadEmployeeIdentity();if(companyQrActive&&['owner','admin'].includes(ppUserRole))showCompanyQr(true);}};
 
 
 /* Progressive Web App: installable shell, online-only attendance data. */
