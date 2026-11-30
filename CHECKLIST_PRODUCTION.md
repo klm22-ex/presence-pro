@@ -13,6 +13,7 @@ Cette checklist distingue ce qui est déployé, ce qui a été contrôlé techni
 - [x] Contrôle des appareils agents et sérialisation des opérations sensibles.
 - [x] Limitation des tentatives QR invalides et journalisation des événements.
 - [x] Fonctions RH : contrats, congés, justifications, calendrier et cycle de vie des employés.
+- [x] Messagerie privée agent–administration : tables, RLS, envoi/réponse et publication Realtime vérifiés par tests SQL transactionnels.
 - [x] PWA : manifeste, service worker et cache de l'interface.
 - [x] Vérification statique des références locales, ancres et gestionnaires inline du HTML.
 
@@ -28,6 +29,9 @@ Cette checklist distingue ce qui est déployé, ce qui a été contrôlé techni
 - [ ] Tester la caméra et les permissions sur iPhone Safari et Android Chrome.
 - [ ] Tester le géorepérage activé, désactivé, autorisation refusée et position imprécise.
 - [ ] Tester pièces jointes, liens signés, export CSV et impression.
+- [ ] Tester l'envoi d'un message depuis un compte agent, la réponse depuis l'administration et l'arrivée du message en direct sur les deux téléphones.
+- [ ] Avec deux comptes agents distincts, confirmer que chaque agent ne peut voir que sa propre conversation.
+- [ ] Vérifier le comportement de la messagerie après perte de réseau, reconnexion et fermeture de l'application.
 - [ ] Tester les rôles owner, admin, manager et viewer avec des comptes distincts.
 - [ ] Tester les erreurs réseau, rechargement, cache PWA et mise à jour du service worker.
 - [ ] Réaliser un essai de charge avec des données de test et plusieurs agents simultanés.
