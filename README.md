@@ -15,6 +15,7 @@ Application web de gestion des présences et du personnel, conçue pour les orga
 - Appareils agents : premier appareil activé, remplacement soumis à validation administrative.
 - Historique des présences, rapports, export CSV et impression.
 - Demandes de congé et justifications d'absence avec pièces jointes privées.
+- Messagerie privée agent–administration : fil de discussion par agent, réponses depuis l'espace RH, historique, indicateurs de messages non lus et synchronisation Realtime protégée par RLS.
 - Calendrier de l'entreprise et jours fériés configurables.
 - Contrats CDI, CDD, stage, consultance et alertes d'échéance.
 - Journal de sécurité et limitation des tentatives QR invalides.
@@ -28,6 +29,10 @@ Application web de gestion des présences et du personnel, conçue pour les orga
 - `js/app.js` : logique cliente.
 - `js/supabase-config.js` : URL Supabase et clé publique publishable.
 - `service-worker.js` et `manifest.webmanifest` : installation PWA et cache de l'interface.
+
+## Messagerie agent–administration
+
+Chaque agent dispose d'une conversation privée avec les responsables autorisés de son organisation. Les messages sont enregistrés dans PostgreSQL et les changements sont diffusés par Supabase Realtime. Les politiques RLS limitent la lecture à l'agent propriétaire et aux rôles `owner`, `admin` et `manager` de la même organisation. La messagerie nécessite une connexion Internet ; les notifications push et e-mail ne sont pas encore configurées.
 - `supabase/migrations/` : migrations SQL appliquées au projet.
 
 La clé `sb_publishable_...` utilisée dans le navigateur est une clé publique. **Ne jamais y placer une clé `sb_secret_*` ou `service_role`.** La protection des données dépend des politiques RLS et des fonctions SQL qui contrôlent les rôles.
@@ -54,6 +59,9 @@ La version web et la base de données sont déployées. Cela ne signifie pas enc
 
 - Workflow GitHub Pages du commit `00a6c437f0528a89cf855b49d80fe6484fd5855a` terminé avec succès.
 - Vérification statique des ressources locales et des gestionnaires inline : aucune ressource locale manquante ni fonction inline non définie détectée.
-- Syntaxe JavaScript contrôlée lors des changements QR précédents.
+- Syntaxe JavaScript contrôlée par GitHub Actions après l'ajout de la messagerie.
+- Tests SQL transactionnels : un agent peut ouvrir une conversation et envoyer un message ; un propriétaire peut lire et répondre ; les données de test ont été annulées (rollback).
+- Les deux tables de messagerie ont RLS activé, cinq politiques d'accès et sont inscrites dans la publication Supabase Realtime.
 - Migrations QR présentes dans Supabase ; le renouvellement après expiration a été vérifié dans une transaction annulée ensuite.
+- Le contrôle statique GitHub Actions du commit de messagerie est réussi ; le déploiement GitHub Pages de ce dernier commit était encore en attente lors de la dernière vérification.
 - Les tests réels sur appareils, les tests de bout en bout dans un navigateur utilisateur et les tests de charge restent à effectuer.
