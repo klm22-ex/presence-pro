@@ -56,6 +56,7 @@ assert(html.includes('id="agentChatForm"') && html.includes('id="adminChatForm"'
 assert(app.includes("submitAgentChatMessage") && app.includes("submitAdminChatMessage"), "Fonctions d'envoi de messages absentes.");
 assert(app.includes("employee_admin_messages") && app.includes("employee_admin_conversations"), "Tables de messagerie non reliées à l'application.");
 assert(app.includes("ppSubscribeChat"), "Abonnement Realtime de la messagerie absent.");
+assert(app.indexOf("if(ppChatSubscriptionKey!=='admin-org')ppSubscribeChat('admin',null);") < app.indexOf("if(!conversations?.length)"), "L'administration ne s'abonne pas au Realtime lorsqu'aucune conversation n'existe encore.");
 const employeeLoginBlock = app.match(/async function employeeLoginFromApp\(\)\s*\{([\s\S]*?)\n\}/)?.[1] || "";
 const employeeCreateBlock = app.match(/async function employeeCreateFromApp\(\)\s*\{([\s\S]*?)\n\}/)?.[1] || "";
 assert(employeeLoginBlock.includes("loadAgentChat()"), "La messagerie n'est pas chargée après connexion de l'agent.");
