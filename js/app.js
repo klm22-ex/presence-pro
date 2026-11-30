@@ -1637,7 +1637,7 @@ async function employeeLoginFromApp(){
     const {error:claimErr}=await ppSupabase.rpc('employee_claim_by_email_and_code',{p_email:email,p_employee_code:code});
     if(claimErr)throw claimErr;
     await loadEmployeeIdentity();
-    loadAgentHistory();loadMyLeaveRequests();
+    loadAgentHistory();loadMyLeaveRequests();loadAgentChat();
     status.textContent='✅ E-mail et matricule vérifiés. Profil employé connecté.';
     showToast('Compte agent identifié et connecté.');
     setTimeout(closeEmployeeAccess,700);
@@ -1667,7 +1667,7 @@ async function employeeCreateFromApp(){
     const {error:claimErr}=await ppSupabase.rpc('employee_claim_by_email_and_code',{p_email:email,p_employee_code:code});
     if(claimErr)throw claimErr;
     await loadEmployeeIdentity();
-    loadAgentHistory();loadMyLeaveRequests();
+    loadAgentHistory();loadMyLeaveRequests();loadAgentChat();
     status.textContent='✅ Compte créé : e-mail et matricule vérifiés.';
     showToast('Compte agent créé et profil associé.');
     setTimeout(closeEmployeeAccess,700);
