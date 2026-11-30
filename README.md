@@ -33,7 +33,7 @@ Application web de gestion des présences et du personnel, conçue pour les orga
 ## Messagerie agent–administration
 
 Chaque agent dispose d'une conversation privée avec les responsables autorisés de son organisation. Les messages sont enregistrés dans PostgreSQL et les changements sont diffusés par Supabase Realtime. Les politiques RLS limitent la lecture à l'agent propriétaire et aux rôles `owner`, `admin` et `manager` de la même organisation. La messagerie nécessite une connexion Internet ; les notifications push et e-mail ne sont pas encore configurées.
-- `supabase/migrations/` : migrations SQL appliquées au projet.
+- `supabase/migrations/` : migrations SQL appliquées au projet, y compris la messagerie privée agent–administration (`20261130200223_employee_admin_private_messaging.sql`).
 
 La clé `sb_publishable_...` utilisée dans le navigateur est une clé publique. **Ne jamais y placer une clé `sb_secret_*` ou `service_role`.** La protection des données dépend des politiques RLS et des fonctions SQL qui contrôlent les rôles.
 
@@ -63,5 +63,6 @@ La version web et la base de données sont déployées. Cela ne signifie pas enc
 - Tests SQL transactionnels : un agent peut ouvrir une conversation et envoyer un message ; un propriétaire peut lire et répondre ; les données de test ont été annulées (rollback).
 - Les deux tables de messagerie ont RLS activé, cinq politiques d'accès et sont inscrites dans la publication Supabase Realtime.
 - Migrations QR présentes dans Supabase ; le renouvellement après expiration a été vérifié dans une transaction annulée ensuite.
-- Le contrôle statique GitHub Actions du commit de messagerie est réussi ; le déploiement GitHub Pages de ce dernier commit était encore en attente lors de la dernière vérification.
+- Le contrôle statique GitHub Actions et le déploiement GitHub Pages de la première version de la messagerie sont réussis.
+- Le parcours de connexion/création de compte agent a été corrigé pour charger aussi la messagerie ; ce correctif et la migration SQL archivée sont en cours de validation par les workflows.
 - Les tests réels sur appareils, les tests de bout en bout dans un navigateur utilisateur et les tests de charge restent à effectuer.
