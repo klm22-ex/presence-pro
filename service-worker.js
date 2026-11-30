@@ -1,12 +1,12 @@
-const CACHE_NAME = 'presencepro-shell-v5';
+const CACHE_NAME = 'presencepro-shell-v6';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icons/icon.svg',
-  './css/style.css?v=20261129-pwa-shell',
+  './css/style.css?v=20261130-private-chat-1',
   './js/supabase-config.js',
-  './js/app.js?v=20261130-qr-rotation-2'
+  './js/app.js?v=20261130-private-chat-2'
 ];
 
 self.addEventListener('install', event => {
