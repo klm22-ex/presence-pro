@@ -634,3 +634,14 @@ td,.settings-list>div,.bio-row{border-color:#293446;color:#e4ebf5}
 .role-card strong,.role-card b{color:#edf2f9}
 .role-card span{color:#a6b3c4}
 @media(prefers-reduced-motion:no-preference){.nav-item,.primary-btn,.ghost-btn{transition:background .2s,color .2s,border-color .2s}}
+
+/* === Fond noir demandé === */
+html, body, .app-shell, .main, .mode-agent .main {
+  background: #000 !important;
+}
+.landing {
+  background: radial-gradient(circle at 50% 10%, #171717 0%, #080808 48%, #000 100%) !important;
+}
+.content {
+  background: transparent;
+}
