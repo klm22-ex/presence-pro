@@ -268,6 +268,7 @@ async function ppInit(){
     ppSession=session;
     employeePortalUser=session?.user||null;
     if(!session){
+      if(ppChatRealtimeChannel&&ppSupabase){ppSupabase.removeChannel(ppChatRealtimeChannel);ppChatRealtimeChannel=null;}ppChatSubscriptionKey='';ppAgentConversationId=null;ppAdminConversationId=null;
       ppUserRole=null;
       ppOrganizationId=null;
       if(hadSession){
@@ -408,7 +409,7 @@ async function agentSignOut(){
   try{
     const {error}=await ppSupabase.auth.signOut();
     if(error)throw error;
-    ppSession=null;employeePortalUser=null;ppAgentConversationId=null;ppAdminConversationId=null;if(ppChatRealtimeChannel){ppSupabase.removeChannel(ppChatRealtimeChannel);ppChatRealtimeChannel=null;}
+    ppSession=null;employeePortalUser=null;ppAgentConversationId=null;ppAdminConversationId=null;if(ppChatRealtimeChannel){ppSupabase.removeChannel(ppChatRealtimeChannel);ppChatRealtimeChannel=null;}ppChatSubscriptionKey='';
     const profile=document.getElementById('agentProfileCard'),identity=document.getElementById('employeeIdentity'),greeting=document.getElementById('agentGreeting');
     if(profile)profile.innerHTML='<div class="agent-profile-empty">Vous êtes déconnecté. Connectez-vous pour consulter votre profil.</div>';
     if(identity)identity.innerHTML='<div class="person-avatar">?</div><div><strong>Non connecté</strong><small>Connectez votre compte employé.</small></div>';
@@ -1117,6 +1118,7 @@ async function loadMyLeaveRequests(){
 let ppAgentConversationId = null;
 let ppAdminConversationId = null;
 let ppChatRealtimeChannel = null;
+let ppChatSubscriptionKey = '';
 
 function ppFormatChatTime(value){
   if(!value)return '';
@@ -1134,6 +1136,7 @@ function ppRenderChatMessages(targetId,messages,currentUserId){
 function ppSubscribeChat(mode,conversationId){
   if(!ppSupabase)return;
   if(ppChatRealtimeChannel){ppSupabase.removeChannel(ppChatRealtimeChannel);ppChatRealtimeChannel=null;}
+  ppChatSubscriptionKey=mode+'-'+(conversationId||'org');
   const channel=ppSupabase.channel('pp-private-chat-'+mode+'-'+(conversationId||'org'));
   channel.on('postgres_changes',{event:'*',schema:'public',table:'employee_admin_messages',...(mode==='agent'&&conversationId?{filter:'conversation_id=eq.'+conversationId}:{})},()=>{
     if(mode==='agent')loadAgentChat(false);
@@ -1174,7 +1177,7 @@ async function loadAgentChat(markRead=true){
     if(markRead){
       await ppSupabase.from('employee_admin_messages').update({read_at:new Date().toISOString()}).eq('conversation_id',conversation.id).neq('sender_user_id',employeePortalUser.id).is('read_at',null);
     }
-    if(!ppChatRealtimeChannel||!String(ppChatRealtimeChannel.topic||'').includes(conversation.id))ppSubscribeChat('agent',conversation.id);
+    if(ppChatSubscriptionKey!=='agent-'+conversation.id)ppSubscribeChat('agent',conversation.id);
   }catch(err){box.innerHTML='<div class="pp-chat-error">'+escapeHTML(err.message||'Impossible de charger la messagerie.')+'</div>';}
 }
 async function submitAgentChatMessage(event){
@@ -1210,7 +1213,7 @@ async function loadAdminConversations(){
       return '<button type="button" class="pp-chat-thread '+(active?'active':'')+'" onclick="ppOpenAdminConversation(\''+item.id+'\')"><span class="pp-chat-thread-main"><strong>'+escapeHTML(employee.full_name||'Agent')+'</strong><small>'+escapeHTML(employee.code||'')+' · '+escapeHTML(item.subject)+'</small><span>'+escapeHTML(last?.body||'Aucun message')+'</span></span>'+(unread[item.id]?'<b class="pp-chat-unread">'+unread[item.id]+'</b>':'')+'</button>';
     }).join('');
     if(ppAdminConversationId&&!conversations.some(x=>x.id===ppAdminConversationId)){ppAdminConversationId=null;document.getElementById('adminChatActiveTitle').textContent='Choisissez une conversation';}
-    if(!ppChatRealtimeChannel)ppSubscribeChat('admin',null);
+    if(ppChatSubscriptionKey!=='admin-org')ppSubscribeChat('admin',null);
   }catch(err){list.innerHTML='<p class="pp-chat-error">'+escapeHTML(err.message||'Impossible de charger les conversations.')+'</p>';}
 }
 async function ppOpenAdminConversation(id){
