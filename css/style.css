@@ -585,3 +585,52 @@ body{background:#edf3fc;color:#142344}
 .pp-chat-form{display:grid;gap:9px;margin-top:13px}.pp-chat-form label{font-size:12px;font-weight:650;color:var(--text,#24344d)}.pp-chat-form textarea{width:100%;resize:vertical;min-height:65px;padding:12px;border:1px solid var(--border-color,#dbe3ef);border-radius:10px;background:#fff;font:inherit;font-size:13px;color:var(--text,#24344d)}.pp-chat-form textarea:focus{outline:2px solid rgba(36,93,232,.18);border-color:#8eafff}.pp-chat-form button{justify-self:end}
 .pp-admin-chat-layout{display:grid;grid-template-columns:minmax(220px,.75fr) minmax(0,1.5fr);gap:14px}.pp-chat-thread-list{display:flex;flex-direction:column;gap:8px;max-height:470px;overflow:auto}.pp-chat-thread{display:flex;align-items:center;gap:10px;width:100%;padding:12px;text-align:left;border:1px solid var(--border-color,#e1e8f2);border-radius:11px;background:#fff;color:inherit;cursor:pointer}.pp-chat-thread.active{border-color:#7da4f5;background:#f0f5ff}.pp-chat-thread-main{display:grid;gap:4px;min-width:0;flex:1}.pp-chat-thread-main strong{font-size:13px}.pp-chat-thread-main small{font-size:10px;color:var(--muted,#718096)}.pp-chat-thread-main>span{font-size:11px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pp-chat-unread{display:grid;place-items:center;min-width:23px;height:23px;padding:0 6px;border-radius:20px;background:#245de8;color:white;font-size:11px}.pp-admin-chat-detail{min-width:0}.pp-admin-chat-detail h3{font-size:14px;margin:2px 0 10px;color:#24344d}
 @media(max-width:760px){.pp-admin-chat-layout{grid-template-columns:1fr}.pp-chat-thread-list{max-height:220px}.pp-chat-messages{max-height:300px;min-height:130px}.pp-chat-bubble{max-width:92%}.pp-chat-form button{width:100%}.pp-chat-state{font-size:10px;padding:6px 8px}}
+
+
+/* === THEME SOMBRE NOIR === */
+:root{
+  --bg:#080a0f; --white:#11151d; --text:#edf2f9; --muted:#9aa8ba;
+  --border:#252d3a; --shadow:0 10px 35px rgba(0,0,0,.28);
+  --blue-soft:#142747; --green-soft:#10291f; --orange-soft:#302313; --red-soft:#30191c;
+}
+body,.app-shell,.main{background:#080a0f;color:#edf2f9}
+.landing{background:radial-gradient(circle at top left,#17243a 0,#0b1019 48%,#05070b 100%)}
+.landing-card,.panel,.stat-card,.attendance-card,.report-card,.report-info,
+.topbar,.modal,.search,.toolbar select,.date-input,.attendance-form input,
+.modal input,.modal select,.bio-enroll-box select,.company-qr{
+  background:#111722;color:#edf2f9;border-color:#293446
+}
+.topbar{border-bottom-color:#293446}
+.breadcrumb strong,.hero h1,.section-heading h1,.panel h2,.stat-card strong,
+.quick-actions strong,.person strong,.settings-list strong,.modal h2,
+.landing-card h1,.landing-brand strong{color:#edf2f9}
+.hero p:not(.eyebrow),.section-heading p:not(.eyebrow),.panel-head p,
+.stat-card span,.stat-card small,.stat-card small:not(.positive),
+.today-label,.muted,.report-info p,.settings-list span,.modal-subtitle,
+.attendance-form label,.modal label,.landing-subtitle,.landing-note{color:#a6b3c4}
+.eyebrow,.nav-label{color:#91a4bd}
+.table-wrap th,th{background:#171f2c;color:#aab8ca;border-color:#293446}
+td,.settings-list>div,.bio-row{border-color:#293446;color:#e4ebf5}
+.quick-actions button{border-color:#293446;color:#aab8ca}
+.quick-actions button>span,.device-status,.photo-preview,.qr-reader,
+.kiosk-result,.identity-card,.bio-enroll-box{background:#171f2c;border-color:#293446;color:#cbd5e1}
+.ghost-btn,.secondary-btn,.icon-btn{background:#171f2c;color:#d8e2ef;border-color:#344156}
+.date-pill{background:#171f2c;color:#c2cede;border-color:#344156}
+.attendance-form input,.modal input,.modal select,.toolbar select,.search input,
+.bio-enroll-box select{color:#edf2f9}
+.attendance-form input::placeholder,.modal input::placeholder,.search input::placeholder{color:#8291a5}
+.progress-ring:before{background:#111722}
+.progress-ring{background:conic-gradient(var(--blue) 0 var(--progress,0%),#293446 var(--progress,0%) 100%)}
+.metric-line,.mini-chart{border-color:#344156;background-color:#202a39}
+.qr-placeholder,.qr-placeholder strong{color:#dce6f2}
+.company-qr{border-color:#344156}
+.modal-close{background:#263142;color:#dbe5f2}
+.status.present{background:#123326;color:#70d6a8}
+.status.late{background:#382b16;color:#f3c16e}
+.status.absent{background:#3a2024;color:#f19a9a}
+.person-avatar{background:#1b2c46;color:#a9caff}
+.avatar{background:#263b5a;color:#c9dcff}
+.role-card{background:#111722!important;color:#edf2f9!important;border-color:#293446!important}
+.role-card strong,.role-card b{color:#edf2f9}
+.role-card span{color:#a6b3c4}
+@media(prefers-reduced-motion:no-preference){.nav-item,.primary-btn,.ghost-btn{transition:background .2s,color .2s,border-color .2s}}
