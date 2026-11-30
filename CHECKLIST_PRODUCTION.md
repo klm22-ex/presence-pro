@@ -14,6 +14,7 @@ Cette checklist distingue ce qui est déployé, ce qui a été contrôlé techni
 - [x] Limitation des tentatives QR invalides et journalisation des événements.
 - [x] Fonctions RH : contrats, congés, justifications, calendrier et cycle de vie des employés.
 - [x] Messagerie privée agent–administration : tables, RLS, envoi/réponse et publication Realtime vérifiés par tests SQL transactionnels.
+- [x] Messagerie chargée après connexion/création de compte agent ; migration SQL ajoutée au dépôt pour garder le schéma versionné.
 - [x] PWA : manifeste, service worker et cache de l'interface.
 - [x] Vérification statique des références locales, ancres et gestionnaires inline du HTML.
 
