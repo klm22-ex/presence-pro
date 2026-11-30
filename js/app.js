@@ -1198,6 +1198,7 @@ async function loadAdminConversations(){
   try{
     const {data:conversations,error}=await ppSupabase.from('employee_admin_conversations').select('id,employee_id,subject,status,created_at,employees(full_name,code)').order('created_at',{ascending:false}).limit(150);
     if(error)throw error;
+    if(ppChatSubscriptionKey!=='admin-org')ppSubscribeChat('admin',null);
     if(!conversations?.length){list.innerHTML='<div class="pp-chat-empty">Aucun agent n’a encore envoyé de message.</div>';return;}
     const ids=conversations.map(x=>x.id);
     const {data:messages,error:messageError}=await ppSupabase.from('employee_admin_messages').select('conversation_id,body,sender_user_id,sender_type,created_at,read_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(500);
