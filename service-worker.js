@@ -1,10 +1,10 @@
-const CACHE_NAME = 'presencepro-shell-v6';
+const CACHE_NAME = 'presencepro-shell-v7';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icons/icon.svg',
-  './css/style.css?v=20261130-private-chat-1',
+  './css/style.css?v=20261130-dark-theme-1',
   './js/supabase-config.js',
   './js/app.js?v=20261130-private-chat-2'
 ];
