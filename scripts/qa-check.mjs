@@ -48,7 +48,7 @@ const appSrc = html.match(/<script\b[^>]*src=["']([^"']*js\/app\.js[^"']*)["']/i
 assert(Boolean(appSrc), "Script principal js/app.js absent de index.html.");
 assert(Boolean(appSrc && sw.includes(appSrc)), "La version de js/app.js dans le service worker ne correspond pas à index.html.");
 
-// Browser configuration must never contain a privileged Supabase key.
+assert(!/(?:key|secret)\s*:\s*["'][^"']*(?:service_role|sb_secret_)/i.test(config), "Une clé Supabase privilégiée semble exposée dans le navigateur.");
 assert(/sb_publishable_/.test(config), "Clé Supabase publishable absente.");
 assert(!/(service_role|sb_secret_)/i.test(config), "Une clé Supabase privilégiée semble exposée dans le navigateur.");
 
