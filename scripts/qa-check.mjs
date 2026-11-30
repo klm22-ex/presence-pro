@@ -52,6 +52,10 @@ assert(!/(?:key|secret)\s*:\s*["'][^"']*(?:service_role|sb_secret_)/i.test(confi
 assert(/sb_publishable_/.test(config), "Clé Supabase publishable absente.");
 
 // QR rotation contract and server RPC must remain wired.
+assert(html.includes('id="agentChatForm"') && html.includes('id="adminChatForm"'), "Formulaires de messagerie agent et administration absents.");
+assert(app.includes("submitAgentChatMessage") && app.includes("submitAdminChatMessage"), "Fonctions d'envoi de messages absentes.");
+assert(app.includes("employee_admin_messages") && app.includes("employee_admin_conversations"), "Tables de messagerie non reliées à l'application.");
+assert(app.includes("ppSubscribeChat"), "Abonnement Realtime de la messagerie absent.");
 assert(app.includes("ppScheduleCompanyQrRefresh"), "Planificateur de renouvellement automatique du QR absent.");
 assert(app.includes("get_daily_company_qr"), "Appel RPC du QR quotidien absent.");
 assert(/50_?000|50000/.test(app), "Délai de renouvellement automatique de 50 secondes introuvable.");
