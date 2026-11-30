@@ -56,6 +56,10 @@ assert(html.includes('id="agentChatForm"') && html.includes('id="adminChatForm"'
 assert(app.includes("submitAgentChatMessage") && app.includes("submitAdminChatMessage"), "Fonctions d'envoi de messages absentes.");
 assert(app.includes("employee_admin_messages") && app.includes("employee_admin_conversations"), "Tables de messagerie non reliées à l'application.");
 assert(app.includes("ppSubscribeChat"), "Abonnement Realtime de la messagerie absent.");
+const employeeLoginBlock = app.match(/async function employeeLoginFromApp\(\)\s*\{([\s\S]*?)\n\}/)?.[1] || "";
+const employeeCreateBlock = app.match(/async function employeeCreateFromApp\(\)\s*\{([\s\S]*?)\n\}/)?.[1] || "";
+assert(employeeLoginBlock.includes("loadAgentChat()"), "La messagerie n'est pas chargée après connexion de l'agent.");
+assert(employeeCreateBlock.includes("loadAgentChat()"), "La messagerie n'est pas chargée après création du compte agent.");
 assert(app.includes("ppScheduleCompanyQrRefresh"), "Planificateur de renouvellement automatique du QR absent.");
 assert(app.includes("get_daily_company_qr"), "Appel RPC du QR quotidien absent.");
 assert(/50_?000|50000/.test(app), "Délai de renouvellement automatique de 50 secondes introuvable.");
@@ -73,4 +77,5 @@ if (fail.length) {
   console.log(" - manifeste PWA et version du cache cohérents");
   console.log(" - configuration Supabase sans clé privilégiée");
   console.log(" - renouvellement automatique du QR présent");
+  console.log(" - messagerie chargée après connexion et création du compte agent");
 }
