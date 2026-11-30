@@ -285,6 +285,7 @@ async function ppInit(){
         resetPrivateView('agentAccessActions','<button class="primary-btn" type="button" onclick="openEmployeeAccess(\'create\')">＋ Créer mon compte</button><button class="secondary-btn" type="button" onclick="openEmployeeAccess(\'login\')">🔑 Se connecter</button>');
         resetPrivateView('agentHistoryTable','<tr><td colspan="4" style="text-align:center;padding:28px;color:#738196">Connectez votre compte employé pour voir votre historique.</td></tr>');
         resetPrivateView('myLeaveRequests','');
+        resetPrivateView('agentChatMessages','<div class="pp-chat-empty">Session fermée. Reconnectez-vous pour consulter vos messages.</div>');
         resetPrivateView('myAbsenceJustifications','');
         resetPrivateView('agentLastAttendance','Connectez votre compte employé pour afficher vos pointages.');
         resetPrivateView('kioskResult','');
@@ -336,7 +337,7 @@ async function ppRefreshHRAlerts(){
 }
 
 async function ppBootCloud(){
-  try{await ppLoadOrganization();ppApplyRoleUi();await ppLoadEmployees();await ppLoadOrganizationSettings();await loadLeaveRequests();await loadAbsenceJustifications();await loadCompanyCalendar();await ppRefreshHRAlerts();}
+  try{await ppLoadOrganization();ppApplyRoleUi();await ppLoadEmployees();await ppLoadOrganizationSettings();await loadLeaveRequests();await loadAbsenceJustifications();await loadCompanyCalendar();await ppRefreshHRAlerts();await loadAdminConversations();}
   catch(err){console.error(err);showToast('Connexion Supabase : '+(err.message||'erreur'));}
 }
 const employees = [
@@ -399,7 +400,7 @@ async function enterAgent(){
   showApp('agent');
   navigateTo('agentHome');
   await loadEmployeeIdentity();
-  loadAgentHistory();loadMyLeaveRequests();loadMyAbsenceJustifications();
+  loadAgentHistory();loadMyLeaveRequests();loadMyAbsenceJustifications();loadAgentChat();
 }
 async function agentSignOut(){
   if(!ppSupabase||!employeePortalUser){backToHome();return;}
@@ -407,7 +408,7 @@ async function agentSignOut(){
   try{
     const {error}=await ppSupabase.auth.signOut();
     if(error)throw error;
-    ppSession=null;employeePortalUser=null;
+    ppSession=null;employeePortalUser=null;ppAgentConversationId=null;ppAdminConversationId=null;if(ppChatRealtimeChannel){ppSupabase.removeChannel(ppChatRealtimeChannel);ppChatRealtimeChannel=null;}
     const profile=document.getElementById('agentProfileCard'),identity=document.getElementById('employeeIdentity'),greeting=document.getElementById('agentGreeting');
     if(profile)profile.innerHTML='<div class="agent-profile-empty">Vous êtes déconnecté. Connectez-vous pour consulter votre profil.</div>';
     if(identity)identity.innerHTML='<div class="person-avatar">?</div><div><strong>Non connecté</strong><small>Connectez votre compte employé.</small></div>';
@@ -450,6 +451,7 @@ function navigateTo(id){
   document.getElementById("pageTitle").textContent=titles[id]||"PrésencePro";
   document.getElementById("sidebar").classList.remove("open");
   window.scrollTo({top:0,behavior:"smooth"});
+  if(id==='leaveRequests')loadAdminConversations();
   if(id==='devices')loadOrganizationDevices();
   if(id==='security')loadSecurityEvents();
 }
@@ -1110,6 +1112,140 @@ async function loadMyLeaveRequests(){
 }
 
 // Justifications d'absence (après la journée concernée).
+
+/* Messagerie privée agent <-> administration */
+let ppAgentConversationId = null;
+let ppAdminConversationId = null;
+let ppChatRealtimeChannel = null;
+
+function ppFormatChatTime(value){
+  if(!value)return '';
+  return new Date(value).toLocaleString('fr-FR',{timeZone:'Africa/Kinshasa',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+}
+function ppRenderChatMessages(targetId,messages,currentUserId){
+  const box=document.getElementById(targetId);if(!box)return;
+  if(!messages?.length){box.innerHTML='<div class="pp-chat-empty">Aucun message pour le moment. Écrivez votre premier message.</div>';return;}
+  box.innerHTML=messages.map(m=>{
+    const mine=m.sender_user_id===currentUserId;
+    return '<article class="pp-chat-message '+(mine?'mine':'theirs')+'"><div class="pp-chat-bubble"><span class="pp-chat-sender">'+(mine?'Vous':(m.sender_type==='admin'?'Administration':'Agent'))+'</span><p>'+escapeHTML(m.body)+'</p><time>'+escapeHTML(ppFormatChatTime(m.created_at))+'</time></div></article>';
+  }).join('');
+  box.scrollTop=box.scrollHeight;
+}
+function ppSubscribeChat(mode,conversationId){
+  if(!ppSupabase)return;
+  if(ppChatRealtimeChannel){ppSupabase.removeChannel(ppChatRealtimeChannel);ppChatRealtimeChannel=null;}
+  const channel=ppSupabase.channel('pp-private-chat-'+mode+'-'+(conversationId||'org'));
+  channel.on('postgres_changes',{event:'*',schema:'public',table:'employee_admin_messages',...(mode==='agent'&&conversationId?{filter:'conversation_id=eq.'+conversationId}:{})},()=>{
+    if(mode==='agent')loadAgentChat(false);
+    else {loadAdminConversations();if(ppAdminConversationId)loadAdminChat(false);}
+  });
+  if(mode==='admin')channel.on('postgres_changes',{event:'INSERT',schema:'public',table:'employee_admin_conversations'},()=>loadAdminConversations());
+  ppChatRealtimeChannel=channel.subscribe();
+}
+async function ppEnsureAgentConversation(){
+  if(!ppSupabase||!employeePortalUser)throw new Error('Connectez votre compte employé.');
+  const {data:emp,error:empError}=await ppSupabase.from('employees').select('id,organization_id,full_name,active').eq('auth_user_id',employeePortalUser.id).maybeSingle();
+  if(empError)throw empError;
+  if(!emp||emp.active===false)throw new Error('Aucun profil employé actif n’est associé à ce compte.');
+  let {data:conversation,error}=await ppSupabase.from('employee_admin_conversations').select('id,status').eq('employee_id',emp.id).maybeSingle();
+  if(error)throw error;
+  if(!conversation){
+    const created=await ppSupabase.from('employee_admin_conversations').insert({organization_id:emp.organization_id,employee_id:emp.id,subject:'Échange avec l’administration'}).select('id,status').single();
+    if(created.error&&created.error.code!=='23505')throw created.error;
+    if(created.data)conversation=created.data;
+    else {
+      const retry=await ppSupabase.from('employee_admin_conversations').select('id,status').eq('employee_id',emp.id).single();
+      if(retry.error)throw retry.error;conversation=retry.data;
+    }
+  }
+  ppAgentConversationId=conversation.id;
+  return conversation;
+}
+async function loadAgentChat(markRead=true){
+  const box=document.getElementById('agentChatMessages');if(!box)return;
+  if(!ppSupabase||!employeePortalUser){box.innerHTML='<div class="pp-chat-empty">Connectez votre compte employé pour échanger avec l’administration.</div>';return;}
+  try{
+    const conversation=await ppEnsureAgentConversation();
+    const status=document.getElementById('agentChatStatus');
+    if(status)status.textContent=conversation.status==='closed'?'Conversation clôturée':'Conversation ouverte';
+    const {data,error}=await ppSupabase.from('employee_admin_messages').select('id,sender_user_id,sender_type,body,created_at,read_at').eq('conversation_id',conversation.id).order('created_at',{ascending:true}).limit(150);
+    if(error)throw error;
+    ppRenderChatMessages('agentChatMessages',data||[],employeePortalUser.id);
+    if(markRead){
+      await ppSupabase.from('employee_admin_messages').update({read_at:new Date().toISOString()}).eq('conversation_id',conversation.id).neq('sender_user_id',employeePortalUser.id).is('read_at',null);
+    }
+    if(!ppChatRealtimeChannel||!String(ppChatRealtimeChannel.topic||'').includes(conversation.id))ppSubscribeChat('agent',conversation.id);
+  }catch(err){box.innerHTML='<div class="pp-chat-error">'+escapeHTML(err.message||'Impossible de charger la messagerie.')+'</div>';}
+}
+async function submitAgentChatMessage(event){
+  event.preventDefault();
+  const input=document.getElementById('agentChatInput');
+  const body=input?.value.trim()||'';
+  if(!body||body.length>3000){showToast('Le message doit contenir entre 1 et 3 000 caractères.');return;}
+  try{
+    const conversation=await ppEnsureAgentConversation();
+    const {error}=await ppSupabase.from('employee_admin_messages').insert({conversation_id:conversation.id,sender_user_id:employeePortalUser.id,sender_type:'employee',body});
+    if(error)throw error;
+    input.value='';await loadAgentChat(false);
+  }catch(err){showToast('Envoi impossible : '+(err.message||'vérifiez votre connexion.'));}
+}
+async function loadAdminConversations(){
+  const list=document.getElementById('adminChatConversationList');if(!list)return;
+  if(!ppSupabase||!ppSession||!ppCanReviewHR()){list.innerHTML='<p class="settings-help">Connectez-vous avec un compte responsable autorisé.</p>';return;}
+  try{
+    const {data:conversations,error}=await ppSupabase.from('employee_admin_conversations').select('id,employee_id,subject,status,created_at,employees(full_name,code)').order('created_at',{ascending:false}).limit(150);
+    if(error)throw error;
+    if(!conversations?.length){list.innerHTML='<div class="pp-chat-empty">Aucun agent n’a encore envoyé de message.</div>';return;}
+    const ids=conversations.map(x=>x.id);
+    const {data:messages,error:messageError}=await ppSupabase.from('employee_admin_messages').select('conversation_id,body,sender_user_id,sender_type,created_at,read_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(500);
+    if(messageError)throw messageError;
+    const latest={},unread={};
+    (messages||[]).forEach(m=>{
+      if(!latest[m.conversation_id])latest[m.conversation_id]=m;
+      if(m.sender_user_id!==ppSession.user.id&&!m.read_at)unread[m.conversation_id]=(unread[m.conversation_id]||0)+1;
+    });
+    conversations.sort((x,y)=>new Date(latest[y.id]?.created_at||y.created_at)-new Date(latest[x.id]?.created_at||x.created_at));
+    list.innerHTML=conversations.map(item=>{
+      const employee=item.employees||{},last=latest[item.id],active=item.id===ppAdminConversationId;
+      return '<button type="button" class="pp-chat-thread '+(active?'active':'')+'" onclick="ppOpenAdminConversation(\''+item.id+'\')"><span class="pp-chat-thread-main"><strong>'+escapeHTML(employee.full_name||'Agent')+'</strong><small>'+escapeHTML(employee.code||'')+' · '+escapeHTML(item.subject)+'</small><span>'+escapeHTML(last?.body||'Aucun message')+'</span></span>'+(unread[item.id]?'<b class="pp-chat-unread">'+unread[item.id]+'</b>':'')+'</button>';
+    }).join('');
+    if(ppAdminConversationId&&!conversations.some(x=>x.id===ppAdminConversationId)){ppAdminConversationId=null;document.getElementById('adminChatActiveTitle').textContent='Choisissez une conversation';}
+    if(!ppChatRealtimeChannel)ppSubscribeChat('admin',null);
+  }catch(err){list.innerHTML='<p class="pp-chat-error">'+escapeHTML(err.message||'Impossible de charger les conversations.')+'</p>';}
+}
+async function ppOpenAdminConversation(id){
+  if(!ppCanReviewHR())return;
+  ppAdminConversationId=id;
+  const form=document.getElementById('adminChatForm');if(form)form.hidden=false;
+  await loadAdminConversations();await loadAdminChat(true);
+}
+async function loadAdminChat(markRead=true){
+  const box=document.getElementById('adminChatMessages');if(!box)return;
+  if(!ppAdminConversationId){box.innerHTML='<div class="pp-chat-empty">Sélectionnez un agent pour afficher les messages.</div>';return;}
+  try{
+    const {data:conversation,error:convError}=await ppSupabase.from('employee_admin_conversations').select('id,employees(full_name,code)').eq('id',ppAdminConversationId).single();
+    if(convError)throw convError;
+    const employee=conversation.employees||{};
+    const title=document.getElementById('adminChatActiveTitle');
+    if(title)title.textContent=(employee.full_name||'Agent')+(employee.code?' · '+employee.code:'');
+    const {data,error}=await ppSupabase.from('employee_admin_messages').select('id,sender_user_id,sender_type,body,created_at,read_at').eq('conversation_id',ppAdminConversationId).order('created_at',{ascending:true}).limit(150);
+    if(error)throw error;
+    ppRenderChatMessages('adminChatMessages',data||[],ppSession.user.id);
+    if(markRead)await ppSupabase.from('employee_admin_messages').update({read_at:new Date().toISOString()}).eq('conversation_id',ppAdminConversationId).neq('sender_user_id',ppSession.user.id).is('read_at',null);
+  }catch(err){box.innerHTML='<div class="pp-chat-error">'+escapeHTML(err.message||'Impossible de charger les messages.')+'</div>';}
+}
+async function submitAdminChatMessage(event){
+  event.preventDefault();
+  if(!ppCanReviewHR()||!ppAdminConversationId)return;
+  const input=document.getElementById('adminChatInput'),body=input?.value.trim()||'';
+  if(!body||body.length>3000){showToast('Le message doit contenir entre 1 et 3 000 caractères.');return;}
+  try{
+    const {error}=await ppSupabase.from('employee_admin_messages').insert({conversation_id:ppAdminConversationId,sender_user_id:ppSession.user.id,sender_type:'admin',body});
+    if(error)throw error;
+    input.value='';await loadAdminChat(false);await loadAdminConversations();
+  }catch(err){showToast('Réponse impossible : '+(err.message||'vérifiez vos permissions.'));}
+}
+
 async function submitAbsenceJustification(event){
   event.preventDefault();
   if(!ppSupabase||!ppSession){showToast('Connectez votre compte employé pour justifier une absence.');return;}
