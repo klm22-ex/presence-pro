@@ -15,7 +15,7 @@ const manifestText = read("manifest.webmanifest");
 const assert = (condition, message) => { if (!condition) fail.push(message); };
 
 // HTML identifiers must be unique.
-const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map((m) => m[1]);
+const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((m) => m[1]);
 const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
 assert(duplicates.length === 0, `Identifiants HTML dupliqués : ${[...new Set(duplicates)].join(", ")}`);
 
@@ -29,12 +29,12 @@ for (const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) {
 }
 
 // Inline onclick handlers must reference declared global function declarations.
-const inlineScripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map((m) => m[1]).join("\\n");
+const inlineScripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join("\n");
 const definitions = new Set(
-  [...(app + "\\n" + inlineScripts).matchAll(/(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)\\s*\\(/g)].map((m) => m[1])
+  [...(app + "\n" + inlineScripts).matchAll(/(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => m[1])
 );
-for (const match of html.matchAll(/\\bonclick\\s*=\\s*["']([^"']+)["']/gi)) {
-  for (const call of match[1].matchAll(/(?:^|[;{]\\s*)([A-Za-z_$][\\w$]*)\\s*\\(/g)) {
+for (const match of html.matchAll(/\bonclick\s*=\s*["']([^"']+)["']/gi)) {
+  for (const call of match[1].matchAll(/(?:^|[;{]\s*)([A-Za-z_$][\w$]*)\s*\(/g)) {
     assert(definitions.has(call[1]), `Gestionnaire inline sans fonction : ${call[1]}`);
   }
 }
@@ -44,7 +44,7 @@ let manifest;
 try { manifest = JSON.parse(manifestText); }
 catch { fail.push("manifest.webmanifest n'est pas un JSON valide."); }
 assert(manifest?.name === "PrésencePro RDC", "Nom PWA inattendu ou manifest invalide.");
-const appSrc = html.match(/<script\\b[^>]*src=["']([^"']*js\\/app\\.js[^"']*)["']/i)?.[1];
+const appSrc = html.match(/<script\b[^>]*src=["']([^"']*js\/app\.js[^"']*)["']/i)?.[1];
 assert(Boolean(appSrc), "Script principal js/app.js absent de index.html.");
 assert(Boolean(appSrc && sw.includes(appSrc)), "La version de js/app.js dans le service worker ne correspond pas à index.html.");
 
@@ -66,7 +66,7 @@ if (fail.length) {
   console.log("Contrôles statiques PrésencePro : OK");
   console.log(` - ${ids.length} identifiants HTML uniques`);
   console.log(" - ressources locales présentes");
-  console.log(` - ${[...html.matchAll(/\\bonclick\\s*=/gi)].length} gestionnaires inline reliés`);
+  console.log(` - ${[...html.matchAll(/\bonclick\s*=/gi)].length} gestionnaires inline reliés`);
   console.log(" - manifeste PWA et version du cache cohérents");
   console.log(" - configuration Supabase sans clé privilégiée");
   console.log(" - renouvellement automatique du QR présent");
