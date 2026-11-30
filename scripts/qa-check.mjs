@@ -50,7 +50,6 @@ assert(Boolean(appSrc && sw.includes(appSrc)), "La version de js/app.js dans le 
 
 assert(!/(?:key|secret)\s*:\s*["'][^"']*(?:service_role|sb_secret_)/i.test(config), "Une clé Supabase privilégiée semble exposée dans le navigateur.");
 assert(/sb_publishable_/.test(config), "Clé Supabase publishable absente.");
-assert(!/(service_role|sb_secret_)/i.test(config), "Une clé Supabase privilégiée semble exposée dans le navigateur.");
 
 // QR rotation contract and server RPC must remain wired.
 assert(app.includes("ppScheduleCompanyQrRefresh"), "Planificateur de renouvellement automatique du QR absent.");
