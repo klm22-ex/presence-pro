@@ -905,3 +905,33 @@ tbody tr:hover{background:#151a23}
  .landing .role-card{min-height:92px!important;padding:14px!important}
  .auth-modal{padding:24px 20px!important;border-radius:18px!important}
 }
+
+
+/* === Full-bleed dark canvas: remove light gutters around the app === */
+html{
+  min-height:100%;
+  background:#050608!important;
+  color-scheme:dark;
+  overscroll-behavior-y:none;
+}
+body{
+  min-height:100vh;
+  min-height:100svh;
+  margin:0!important;
+  background:#050608!important;
+  color:#edf2f8;
+  overscroll-behavior-y:none;
+}
+#landingPage.landing{
+  width:100%;
+  min-height:100vh!important;
+  min-height:100svh!important;
+  margin:0!important;
+  background:#050608!important;
+  padding-top:max(18px,env(safe-area-inset-top))!important;
+  padding-bottom:max(24px,env(safe-area-inset-bottom))!important;
+}
+#appShell{min-height:100vh;min-height:100svh;background:#050608!important}
+@media(max-width:760px){
+  body,#landingPage.landing,#appShell{background:#050608!important}
+}
