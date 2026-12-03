@@ -823,3 +823,85 @@ tbody tr:hover{background:#151a23}
  .mode-agent .agent-action span{font-size:11px!important}
  .mode-agent .agent-action>b{width:31px;height:31px;font-size:20px!important}
 }
+
+
+/* === Premium Dark v2: refined landing and authentication on mobile === */
+.landing{
+  min-height:100svh!important;box-sizing:border-box;
+  padding:clamp(18px,4vw,34px)!important;
+  background:radial-gradient(ellipse at 50% 8%,#101a2b 0%,#080b11 48%,#050608 100%)!important;
+}
+.landing-card{
+  width:min(720px,100%)!important;box-sizing:border-box;
+  padding:clamp(24px,4.5vw,42px)!important;
+  border-radius:22px!important;border:1px solid #263143!important;
+  background:#10141c!important;
+  box-shadow:0 18px 48px rgba(0,0,0,.34)!important;
+}
+.landing-brand{margin-bottom:clamp(22px,4vw,32px)!important}
+.landing-brand .brand-mark{
+  border-radius:14px!important;background:linear-gradient(145deg,#347cf5,#2057ca)!important;
+  box-shadow:0 7px 18px rgba(37,99,235,.18)!important;
+}
+.landing .eyebrow{color:#83aaff!important;letter-spacing:2px;font-size:11px;font-weight:800}
+.landing h1{font-size:clamp(30px,6vw,46px)!important;line-height:1.08!important;letter-spacing:-1.5px!important;margin:12px 0!important}
+.landing h1 span{color:#6f9eff!important}
+.landing-subtitle{font-size:15px!important;line-height:1.65!important;margin-bottom:24px!important;color:#a5b0c0!important}
+.landing .role-grid{grid-template-columns:1fr!important;gap:12px!important}
+.landing .role-card{
+  min-height:100px!important;padding:17px!important;gap:14px!important;
+  border:1px solid #293447!important;border-radius:16px!important;
+  background:#151b26!important;box-shadow:none!important;
+  transform:none!important;transition:border-color .18s ease,background .18s ease!important;
+}
+.landing .role-card:hover,.landing .role-card:focus-visible{
+  background:#182234!important;border-color:#456ba7!important;
+  box-shadow:0 0 0 1px rgba(83,135,220,.12)!important;transform:none!important;
+}
+.landing .role-card .role-icon{width:48px!important;height:48px!important;border-radius:14px!important;box-shadow:none!important}
+.landing .role-card strong{font-size:15px!important;margin-bottom:5px!important}
+.landing .role-card span{font-size:12px!important;line-height:1.5!important}
+.landing .role-card>b{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#e8efff;color:#2864d8!important;font-size:20px!important}
+.landing-note{font-size:11px!important;line-height:1.55!important;text-align:center;margin:22px auto 0!important;max-width:460px}
+.modal-overlay{background:rgba(2,4,8,.82)!important;backdrop-filter:blur(8px)}
+.auth-modal{
+  width:min(420px,100%)!important;max-width:420px!important;
+  max-height:calc(100svh - 36px)!important;overflow-y:auto!important;
+  padding:clamp(22px,4vw,30px)!important;
+  border-radius:20px!important;border:1px solid #2a3445!important;
+  background:#11151d!important;
+  box-shadow:0 22px 65px rgba(0,0,0,.5)!important;
+}
+.auth-modal:before{height:3px!important;background:linear-gradient(90deg,#477ff0,#2b5fd0)!important}
+.auth-modal .eyebrow{background:#192844!important;color:#91b5ff!important;font-size:10px!important;letter-spacing:1.4px!important}
+.auth-modal h2{font-size:26px!important;line-height:1.2!important;margin:12px 0 8px!important}
+.auth-modal .modal-subtitle{font-size:13px!important;line-height:1.55!important;margin-bottom:22px!important;color:#9eabbc!important}
+.auth-modal label{font-size:12px!important;color:#b9c4d3!important;margin-bottom:14px!important}
+.auth-modal input,.auth-modal input:focus{
+  width:100%!important;min-height:48px!important;box-sizing:border-box!important;
+  margin-top:7px!important;padding:0 14px!important;
+  color:#f1f5fb!important;-webkit-text-fill-color:#f1f5fb!important;
+  background:#0b1018!important;background-color:#0b1018!important;
+  border:1px solid #303b4c!important;border-radius:11px!important;
+  font-size:14px!important;caret-color:#8db5ff!important;
+  color-scheme:dark!important;box-shadow:none!important;
+}
+.auth-modal input:focus{border-color:#5488ed!important;box-shadow:0 0 0 3px rgba(59,130,246,.15)!important}
+.auth-modal input::placeholder{-webkit-text-fill-color:#718096!important;color:#718096!important}
+.auth-modal input:-webkit-autofill,.auth-modal input:-webkit-autofill:hover,.auth-modal input:-webkit-autofill:focus,.auth-modal input:-webkit-autofill:active{
+  -webkit-text-fill-color:#f1f5fb!important;
+  -webkit-box-shadow:0 0 0 1000px #0b1018 inset!important;
+  box-shadow:0 0 0 1000px #0b1018 inset!important;
+  caret-color:#8db5ff!important;transition:background-color 99999s ease-out 0s!important;
+}
+.auth-modal .primary-btn{min-height:48px!important;border-radius:11px!important;box-shadow:0 5px 14px rgba(37,99,235,.18)!important}
+.auth-modal #authToggle{min-height:46px!important;margin-top:10px!important;border-radius:11px!important;background:#171d28!important;border:1px solid #303b4c!important;color:#dbe4f2!important}
+.auth-modal .security-note{font-size:11px!important;color:#9eabbc!important}
+@media(max-width:760px){
+ .landing{padding:18px 16px calc(24px + env(safe-area-inset-bottom))!important}
+ .landing-card{padding:25px 20px!important;border-radius:19px!important}
+ .landing-brand{margin-bottom:23px!important}
+ .landing h1{font-size:clamp(29px,8vw,38px)!important}
+ .landing .role-card{min-height:92px!important;padding:14px!important}
+ .auth-modal{padding:24px 20px!important;border-radius:18px!important}
+}
