@@ -935,3 +935,37 @@ body{
 @media(max-width:760px){
   body,#landingPage.landing,#appShell{background:#050608!important}
 }
+
+
+/* === PrésencePro Matrix opening sequence === */
+.matrix-intro{
+  position:fixed;inset:0;z-index:99999;display:grid;place-items:center;
+  overflow:hidden;background:#020504;opacity:1;visibility:visible;
+  transition:opacity .65s ease,visibility .65s ease;
+  isolation:isolate;
+}
+.matrix-intro.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+#matrixCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:.78}
+.matrix-intro-shade{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(0,25,10,.08) 0%,rgba(0,0,0,.18) 45%,rgba(0,0,0,.82) 100%);
+}
+.matrix-brand{
+  position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;
+  gap:13px;padding:24px;text-align:center;opacity:0;transform:translateY(12px) scale(.97);
+  transition:opacity .85s ease,transform .85s cubic-bezier(.2,.8,.2,1);
+  text-shadow:0 0 22px rgba(43,255,125,.34);
+}
+.matrix-brand.is-visible{opacity:1;transform:translateY(0) scale(1)}
+.matrix-brand-kicker{font:600 10px/1.4 Inter,system-ui,sans-serif;letter-spacing:3px;color:#83dba5}
+.matrix-brand strong{
+  color:#f1fff5;font:800 clamp(42px,11vw,76px)/1 Inter,system-ui,sans-serif;
+  letter-spacing:.075em;white-space:nowrap;
+  text-shadow:0 0 9px rgba(94,255,151,.7),0 0 30px rgba(27,220,100,.35);
+}
+.matrix-brand strong span{color:#38e879}
+.matrix-brand i{display:block;width:min(230px,65vw);height:2px;background:linear-gradient(90deg,transparent,#3af17e,transparent);box-shadow:0 0 14px #28e86e}
+.matrix-brand small{font:500 9px/1.5 Inter,system-ui,sans-serif;letter-spacing:2px;color:#a3cbb0}
+@media(prefers-reduced-motion:reduce){
+ .matrix-intro,.matrix-brand{transition:none}
+}
