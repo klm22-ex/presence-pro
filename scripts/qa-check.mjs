@@ -66,6 +66,11 @@ assert(app.includes("get_daily_company_qr"), "Appel RPC du QR quotidien absent."
 assert(/50_?000|50000/.test(app), "Délai de renouvellement automatique de 50 secondes introuvable.");
 assert(/60 seconds|60 secondes|interval '60 seconds'/.test(html + app + sw) || app.includes("rotation_seconds"), "Contrat d'expiration du QR non documenté côté application.");
 
+
+assert(html.includes('id="matrixIntro"') && html.includes('id="matrixCanvas"'), "Écran d'introduction Matrix absent.");
+assert(app.includes("function ppRunMatrixIntro") && app.includes("pp_matrix_intro_seen"), "Animation Matrix ou mémorisation de session absente.");
+assert(app.includes("prefers-reduced-motion"), "Respect des préférences de réduction des animations absent.");
+
 if (fail.length) {
   console.error("ÉCHEC DES CONTRÔLES STATIQUES");
   for (const item of fail) console.error(" - " + item);
