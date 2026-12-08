@@ -2078,17 +2078,17 @@ function ppRunMatrixIntro(){
     width=window.innerWidth;height=window.innerHeight;dpr=Math.min(window.devicePixelRatio||1,1.5);
     canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);columns=Math.ceil(width/16);drops=Array.from({length:columns},()=>Math.random()*-height/16);
-    ctx.fillStyle='#020504';ctx.fillRect(0,0,width,height);
+    ctx.fillStyle='#030711';ctx.fillRect(0,0,width,height);
   }
   let started=performance.now(),brandShown=false;
   function frame(now){
     const elapsed=now-started;
-    ctx.fillStyle='rgba(2,5,4,0.105)';ctx.fillRect(0,0,width,height);
+    ctx.fillStyle='rgba(3,7,17,0.105)';ctx.fillRect(0,0,width,height);
     ctx.font='14px monospace';ctx.textAlign='center';
     for(let i=0;i<columns;i++){
       const y=drops[i]*16;const ch=chars[Math.floor(Math.random()*chars.length)];
-      ctx.fillStyle=Math.random()>.965?'#e2ffe9':'#20d765';
-      ctx.shadowColor='#16f06a';ctx.shadowBlur=6;ctx.fillText(ch,i*16,y);
+      ctx.fillStyle=Math.random()>.965?'#dbeafe':'#3b82f6';
+      ctx.shadowColor='#2563eb';ctx.shadowBlur=6;ctx.fillText(ch,i*16,y);
       ctx.shadowBlur=0;
       if(y>height&&Math.random()>.975)drops[i]=Math.random()*-25;
       drops[i]+=.72+Math.random()*.55;
